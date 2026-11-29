@@ -60,7 +60,7 @@ body.gesperrt{padding-top:0}
 .avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:12px;background:var(--accent-soft);color:var(--accent-ink);flex:0 0 auto}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 
-main{max-width:940px;margin:0 auto;padding:16px 16px 96px}
+main{max-width:940px;margin:0 auto;padding:16px 16px 40px}
 .hallo h2{font-size:24px}
 .hallo p{margin:4px 0 16px;color:var(--ink-2)}
 .sec-label{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);font-weight:600;margin:20px 0 8px}
@@ -211,14 +211,6 @@ hr.sep{border:0;border-top:1px solid var(--line-soft);margin:4px 0;width:100%}
 .gruppe summary::-webkit-details-marker{display:none}
 .gruppe summary .mono{font-size:13px;color:var(--ink-3);font-weight:500}
 
-.untenleiste{position:fixed;left:0;right:0;bottom:0;z-index:28;display:flex;align-items:center;justify-content:center;gap:8px;
-  background:var(--surface);border-top:1px solid var(--line);
-  padding:6px max(10px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-right))}
-.untenleiste>*{max-width:200px}
-.ul-knopf{flex:1 1 0;border:0;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:var(--radius);font-size:11px;font-weight:600;color:var(--ink-3);min-height:44px}
-.ul-knopf[aria-selected="true"]{color:var(--accent)}
-.ul-haupt{flex:0 0 auto;border:0;background:var(--accent);color:#fff;border-radius:var(--radius);font-size:15px;font-weight:700;cursor:pointer;padding:0 18px;height:46px;min-width:0}
-
 .scrim{position:fixed;inset:0;background:rgba(10,25,45,.44);z-index:40;border:0;padding:0}
 .panel{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);z-index:50;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:var(--shadow)}
 .panel-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -237,8 +229,26 @@ hr.sep{border:0;border-top:1px solid var(--line-soft);margin:4px 0;width:100%}
   .panel{animation:rein .18s ease-out}
   @keyframes rein{from{transform:translateX(18px);opacity:.4}to{transform:none;opacity:1}}
 }
-/* Seitenleiste am Rechner, untere Leiste nur am Handy */
-.seitenleiste{display:none}
+/* Seitenleiste: am Rechner fest links, am Handy als Schublade über das Burger-Symbol */
+.sl-neu{width:100%;margin-bottom:12px;min-height:44px}
+.sl-knopf{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ink-2);cursor:pointer;
+  padding:10px 12px;min-height:44px;border-radius:var(--radius);font-size:14.5px;font-weight:600;text-align:left}
+.sl-knopf:hover{background:var(--surface-2);color:var(--ink)}
+.sl-knopf[aria-current="page"]{background:var(--accent-soft);color:var(--accent-ink)}
+.sl-knopf .ico{flex:0 0 auto}
+.sl-knopf span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-label{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding:14px 12px 4px}
+.sl-scrim{display:none}
+@media (max-width:760px){
+  .seitenleiste{display:flex;flex-direction:column;gap:2px;position:fixed;top:0;right:0;bottom:0;width:min(300px,86vw);z-index:45;
+    background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow);overflow-y:auto;overscroll-behavior:contain;
+    padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+    transform:translateX(105%);visibility:hidden;transition:transform .2s ease-out,visibility 0s .2s}
+  body.menu-offen .seitenleiste{transform:none;visibility:visible;transition:transform .2s ease-out}
+  body.menu-offen .sl-scrim{display:block;position:fixed;inset:0;z-index:44;border:0;padding:0;background:rgba(10,25,45,.44)}
+  body.menu-offen{overflow:hidden}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){ .seitenleiste{transition:none} }
 .mail-wahl{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:var(--radius);padding:6px}
 .mail-wahl label{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:var(--radius);cursor:pointer;font-size:14px}
 .mail-wahl label:hover{background:var(--surface-2)}
@@ -249,18 +259,9 @@ hr.sep{border:0;border-top:1px solid var(--line-soft);margin:4px 0;width:100%}
   body.gesperrt{padding-left:0}
   .kopf-in{max-width:none;padding:10px 20px}
   main{padding:24px 24px 40px}
-  .untenleiste{display:none}
   .nur-handy{display:none}
   .seitenleiste{display:flex;flex-direction:column;gap:2px;position:fixed;left:0;top:calc(61px + env(safe-area-inset-top));bottom:0;width:228px;z-index:27;
     background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;overflow-y:auto}
-  .sl-neu{width:100%;margin-bottom:12px;min-height:44px}
-  .sl-knopf{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--ink-2);cursor:pointer;
-    padding:10px 12px;min-height:44px;border-radius:var(--radius);font-size:14.5px;font-weight:600;text-align:left}
-  .sl-knopf:hover{background:var(--surface-2);color:var(--ink)}
-  .sl-knopf[aria-current="page"]{background:var(--accent-soft);color:var(--accent-ink)}
-  .sl-knopf .ico{flex:0 0 auto}
-  .sl-knopf span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sl-label{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding:14px 12px 4px}
   .toast,.fassung{bottom:20px}
   .fassung{left:auto;right:20px;width:min(460px,calc(100% - 268px))}
 }
@@ -272,12 +273,12 @@ hr.sep{border:0;border-top:1px solid var(--line-soft);margin:4px 0;width:100%}
 }
 /* Anmeldung */
 body.gesperrt .seitenleiste{display:none!important}
-body.gesperrt header.kopf, body.gesperrt main, body.gesperrt .untenleiste{display:none}
+body.gesperrt header.kopf, body.gesperrt main, body.gesperrt .sl-scrim{display:none}
 .anmeldung{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
 .anmeldung .box{width:min(380px,100%);display:flex;flex-direction:column;gap:14px;padding:24px 20px}
 .anmeldung h1{font-size:26px;color:var(--accent);letter-spacing:-.03em}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:70;background:var(--ink);color:var(--paper);padding:11px 16px;border-radius:var(--radius);font-size:14px;box-shadow:var(--shadow);max-width:min(520px,92vw)}
-.fassung{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:70;background:var(--ink);color:var(--paper);padding:11px 16px;border-radius:var(--radius);font-size:14px;box-shadow:var(--shadow);max-width:min(520px,92vw)}
+.fassung{position:fixed;left:12px;right:12px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;
   background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--shadow)}
 .fassung span{flex:1;font-size:13.5px;font-weight:600}
 </style>
@@ -290,11 +291,10 @@ body.gesperrt header.kopf, body.gesperrt main, body.gesperrt .untenleiste{displa
   <div class="kopf-in">
     <button class="marke" id="markeBtn" title="Zur Startseite">Netboard</button>
     <div class="spacer"></div>
-    <button class="rund nur-handy" id="postBtn" aria-label="Post" style="padding:4px 10px;margin-right:8px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></button>
     <button class="rund" id="einstBtn" aria-label="Einstellungen">
       <span class="avatar">NB</span>
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
+    <button class="rund nur-handy" id="burgerBtn" aria-label="Menü öffnen" aria-expanded="false" style="padding:4px 10px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
 
@@ -326,21 +326,7 @@ body.gesperrt header.kopf, body.gesperrt main, body.gesperrt .untenleiste{displa
   </button>
   <div id="slEvent"></div>
 </nav>
-<nav class="untenleiste">
-  <button class="ul-knopf" data-sicht="start" aria-label="Start">
-    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Start</span>
-  </button>
-  <button class="ul-haupt" id="neuBtn">+ Neu</button>
-  <button class="ul-knopf" data-sicht="personen" aria-label="Netzwerk">
-    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.6-.5 4.6 1 5 4.3"/></svg><span>Netzwerk</span>
-  </button>
-  <button class="ul-knopf" data-sicht="clubs" aria-label="Clubs">
-    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.1-7 10-4-1.9-7-5.4-7-10V6z"/></svg><span>Clubs</span>
-  </button>
-  <button class="ul-knopf" data-sicht="betriebe" aria-label="Betriebe">
-    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l5 3V8l5 3V5h6v15z"/><path d="M8 16h1M12 16h1M16 16h1"/></svg><span>Betriebe</span>
-  </button>
-</nav>
+<button class="sl-scrim" id="slScrim" aria-label="Menü schließen" tabindex="-1"></button>
 <div id="fenster"></div>
 
 <script>
@@ -776,7 +762,6 @@ function zeichnen(){
   $("sicht-personen").hidden = S.sicht!=="personen";
   $("sicht-clubs").hidden = S.sicht!=="clubs" && S.sicht!=="betriebe";
   $("sicht-post").hidden = S.sicht!=="post";
-  alle(".ul-knopf",function(b){ b.setAttribute("aria-selected",String(b.dataset.sicht===S.sicht)); });
   seitenleisteZeichnen();
   var schl=S.sicht+(S.sicht==="event"?S.eventId:(S.sicht==="clubs"?(S.clubId||S.clubTab):""));
   if(S.letzteSicht!==schl){ S.letzteSicht=schl; window.scrollTo(0,0); }
@@ -843,7 +828,7 @@ function zeichneStart(){
   var e=naechstesEvent();
   var h='<div class="hallo"><h2>Netboard</h2><p>Die richtigen Gäste für jeden Netzwerkabend, mit Begründung.</p></div>'+heuteBlock();
   if(!D.events.length){
-    h+='<div class="leer">Noch kein Event angelegt. Über <b>+ Event</b> unten legst du das erste an.'+
+    h+='<div class="leer">Noch kein Event angelegt. Über <b>+ Event</b> im Menü legst du das erste an.'+
        (istAdmin()?'<div class="knopfreihe" style="justify-content:center;margin-top:12px"><button class="btn" id="beispielBtn">Beispiel ansehen</button></div>':'')+'</div>';
     h+=pflegeBlock();
     box.innerHTML=h;
@@ -3346,6 +3331,12 @@ function mailFenster(vor){
   liste();
 }
 
+/* Menü am Handy */
+function menuOffen(an){
+  document.body.classList.toggle("menu-offen",an);
+  $("burgerBtn").setAttribute("aria-expanded",String(an));
+}
+
 /* ---------------- Start ---------------- */
 function start(){
   themaAnwenden(); hilfeAnwenden();
@@ -3353,14 +3344,11 @@ function start(){
   $("einstBtn").onclick=einstellungen;
   $("neuBtn2").onclick=function(){ eventFormular(null); };
   $("neuPersBtn").onclick=function(){ personFormular(null,null); };
-  $("postBtn").onclick=function(){ navGehen("post"); };
-  $("neuBtn").onclick=function(){
-    fenster("Neu anlegen",'<div class="liste"><button class="btn primary" id="wEvent">Neues Event</button><button class="btn" id="wPerson">Neue Person</button></div>','');
-    $("wEvent").onclick=function(){ eventFormular(null); };
-    $("wPerson").onclick=function(){ personFormular(null,null); };
-  };
+  $("burgerBtn").onclick=function(){ menuOffen(!document.body.classList.contains("menu-offen")); };
+  $("slScrim").onclick=function(){ menuOffen(false); };
+  document.querySelector(".seitenleiste").addEventListener("click",function(ev_){ if(ev_.target.closest("button")) menuOffen(false); });
+  document.addEventListener("keydown",function(ev_){ if(ev_.key==="Escape" && document.body.classList.contains("menu-offen")) menuOffen(false); });
   alle(".sl-knopf[data-ziel]",function(b){ b.onclick=function(){ navGehen(b.dataset.ziel); }; });
-  alle(".ul-knopf",function(b){ b.onclick=function(){ fensterZu(); navGehen(b.dataset.sicht); }; });
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) abrufen(); });
   window.addEventListener("focus",abrufen);
   window.addEventListener("hashchange",function(){ if(/^#(einladung|passwort)=/.test(location.hash)) location.reload(); });
