@@ -325,6 +325,9 @@ body.gesperrt header.kopf, body.gesperrt main, body.gesperrt .sl-scrim{display:n
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l5 3V8l5 3V5h6v15z"/><path d="M8 16h1M12 16h1M16 16h1"/></svg><span>Betriebe</span>
   </button>
   <div id="slEvent"></div>
+  <button class="sl-knopf" id="fassungBtn" style="margin-top:auto">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg><span>Nach neuer Fassung suchen</span>
+  </button>
 </nav>
 <button class="sl-scrim" id="slScrim" aria-label="Menü schließen" tabindex="-1"></button>
 <div id="fenster"></div>
@@ -333,7 +336,7 @@ body.gesperrt header.kopf, body.gesperrt main, body.gesperrt .sl-scrim{display:n
 (function(){
 "use strict";
 
-var VERSION = "2026-11-13-0015";
+var VERSION = "2026-11-29-1545";
 
 /* ---------------- Feste Listen ---------------- */
 var STATUS = [
@@ -2723,13 +2726,14 @@ function einstellungen(){
       '<div class="field"><label for="p_neu2">Noch einmal</label><input id="p_neu2" type="password" autocomplete="new-password"></div></div>'+
       '<p class="err" id="p_err" hidden></p><button class="btn klein" type="button" id="p_los">Passwort ändern</button></div>'+
     '<hr class="sep">'+
-    '<div><div class="sec-label" style="margin-top:0">Fassung</div><p class="hint mono" style="margin:0">'+esc(VERSION)+'</p></div>'+
+    '<div><div class="sec-label" style="margin-top:0">Fassung</div><p class="hint mono" style="margin:0 0 8px">'+esc(VERSION)+'</p><button class="btn klein" type="button" id="fassungBtn2">Nach neuer Fassung suchen</button></div>'+
     '<p class="hint" style="margin:0">Angemeldet als '+esc(ICH?ICH.email:"")+'</p><button class="btn" id="abmeldenBtn">Abmelden</button>');
   function knoepfe(){
     alle("#themaBar button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.t===thema())); b.onclick=function(){ LS.set("netboard_thema",b.dataset.t); themaAnwenden(); knoepfe(); }; });
     alle("#hilfeBar button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.h===hilfe())); b.onclick=function(){ LS.set("netboard_hilfe",b.dataset.h); hilfeAnwenden(); knoepfe(); }; });
   }
   knoepfe();
+  $("fassungBtn2").onclick=function(){ fassungPruefen(true); };
   $("gSpeichern").onclick=function(){ TEILE.forEach(function(t){ D.gewichte[t.k]=Math.max(0,Number($("g_"+t.k).value)||0); }); sichern(); einstellungen(); toast("Gewichte übernommen."); };
   $("gStandard").onclick=function(){ D.gewichte=JSON.parse(JSON.stringify(GEWICHTE_STANDARD)); sichern(); einstellungen(); };
   $("expBtn").onclick=function(){ herunterladen("netboard-sicherung-"+ymd(new Date())+".json",JSON.stringify(D,null,2)); };
@@ -3331,6 +3335,28 @@ function mailFenster(vor){
   liste();
 }
 
+/* Neue Fassung: version.json vom Server mit der eigenen VERSION vergleichen */
+var FASSUNG_ZULETZT=0;
+function fassungPruefen(laut){
+  if(!laut && Date.now()-FASSUNG_ZULETZT<5*60000) return;
+  FASSUNG_ZULETZT=Date.now();
+  fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(v){
+    if(v && v.stand && v.stand>VERSION) fassungZeigen(v);
+    else if(laut) toast("Du hast schon die neueste Fassung.");
+  }).catch(function(){ if(laut) toast("Prüfen hat nicht geklappt. Bist du online?"); });
+}
+function fassungZeigen(v){
+  var alt=document.querySelector(".fassung"); if(alt) alt.remove();
+  var d=document.createElement("div"); d.className="fassung"; d.setAttribute("role","status");
+  d.innerHTML='<span>Neue Fassung da'+(v.punkte&&v.punkte.length?': '+esc(v.punkte[0]):'')+'</span><button class="btn primary klein" type="button">Jetzt laden</button><button class="x" type="button" aria-label="Später">×</button>';
+  d.querySelector(".primary").onclick=function(){
+    if(OFFEN||FEHLER){ toast("Es wird noch gespeichert. Gleich noch einmal tippen."); return; }
+    fetch(location.pathname,{cache:"reload"}).catch(function(){}).then(function(){ location.reload(); });
+  };
+  d.querySelector(".x").onclick=function(){ d.remove(); };
+  document.body.appendChild(d);
+}
+
 /* Menü am Handy */
 function menuOffen(an){
   document.body.classList.toggle("menu-offen",an);
@@ -3351,6 +3377,9 @@ function start(){
   alle(".sl-knopf[data-ziel]",function(b){ b.onclick=function(){ navGehen(b.dataset.ziel); }; });
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) abrufen(); });
   window.addEventListener("focus",abrufen);
+  $("fassungBtn").onclick=function(){ fassungPruefen(true); };
+  window.addEventListener("focus",function(){ fassungPruefen(false); });
+  setTimeout(function(){ fassungPruefen(false); },3000);
   window.addEventListener("hashchange",function(){ if(/^#(einladung|passwort)=/.test(location.hash)) location.reload(); });
   window.addEventListener("beforeunload",function(ev_){ if(OFFEN||FEHLER){ ev_.preventDefault(); ev_.returnValue=""; } });
   if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(function(){});
