@@ -239,12 +239,18 @@ hr.sep{border:0;border-top:1px solid var(--line-soft);margin:4px 0;width:100%}
 }
 /* Seitenleiste am Rechner, untere Leiste nur am Handy */
 .seitenleiste{display:none}
+.mail-wahl{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:var(--radius);padding:6px}
+.mail-wahl label{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:var(--radius);cursor:pointer;font-size:14px}
+.mail-wahl label:hover{background:var(--surface-2)}
+.mail-wahl small{color:var(--ink-3);font-size:12px;display:block}
+.mail-text{white-space:pre-wrap;font-size:14px;line-height:1.5;margin:0}
 @media (min-width:761px){
   body{padding-left:228px}
   body.gesperrt{padding-left:0}
   .kopf-in{max-width:none;padding:10px 20px}
   main{padding:24px 24px 40px}
   .untenleiste{display:none}
+  .nur-handy{display:none}
   .seitenleiste{display:flex;flex-direction:column;gap:2px;position:fixed;left:0;top:calc(61px + env(safe-area-inset-top));bottom:0;width:228px;z-index:27;
     background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;overflow-y:auto}
   .sl-neu{width:100%;margin-bottom:12px;min-height:44px}
@@ -284,6 +290,7 @@ body.gesperrt header.kopf, body.gesperrt main, body.gesperrt .untenleiste{displa
   <div class="kopf-in">
     <button class="marke" id="markeBtn" title="Zur Startseite">Netboard</button>
     <div class="spacer"></div>
+    <button class="rund nur-handy" id="postBtn" aria-label="Post" style="padding:4px 10px;margin-right:8px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></button>
     <button class="rund" id="einstBtn" aria-label="Einstellungen">
       <span class="avatar">NB</span>
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -296,15 +303,20 @@ body.gesperrt header.kopf, body.gesperrt main, body.gesperrt .untenleiste{displa
   <section id="sicht-event" hidden></section>
   <section id="sicht-personen" hidden></section>
   <section id="sicht-clubs" hidden></section>
+  <section id="sicht-post" hidden></section>
 </main>
 
 <nav class="seitenleiste" aria-label="Bereiche">
   <button class="btn primary sl-neu" id="neuBtn2">+ Event</button>
+  <button class="btn sl-neu" id="neuPersBtn" style="margin-top:-6px">+ Person</button>
   <button class="sl-knopf" data-ziel="start">
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Start</span>
   </button>
   <button class="sl-knopf" data-ziel="personen">
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.6-.5 4.6 1 5 4.3"/></svg><span>Netzwerk</span>
+  </button>
+  <button class="sl-knopf" data-ziel="post">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Post</span>
   </button>
   <button class="sl-knopf" data-ziel="clubs">
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.1-7 10-4-1.9-7-5.4-7-10V6z"/></svg><span>Clubs</span>
@@ -318,7 +330,7 @@ body.gesperrt header.kopf, body.gesperrt main, body.gesperrt .untenleiste{displa
   <button class="ul-knopf" data-sicht="start" aria-label="Start">
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Start</span>
   </button>
-  <button class="ul-haupt" id="neuBtn">+ Event</button>
+  <button class="ul-haupt" id="neuBtn">+ Neu</button>
   <button class="ul-knopf" data-sicht="personen" aria-label="Netzwerk">
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.6-.5 4.6 1 5 4.3"/></svg><span>Netzwerk</span>
   </button>
@@ -428,12 +440,14 @@ var sb=(window.supabase && window.supabase.createClient && SB_URL.indexOf("https
   ? window.supabase.createClient(SB_URL,SB_KEY,{ auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:false } }) : null;
 var TABELLEN=["events","personen","einladungen","verbindungen","clubs","firmen"];
 var ICH=null, SNAP={}, STAND={}, OFFEN=false, FEHLER=false, KETTE=Promise.resolve(), SYNC_T=null, ABRUF_T=null, ABRUF_LAEUFT=false, NACHHOLEN=false;
-function leer(){ return { events:[], personen:[], einladungen:[], verbindungen:[], clubs:[], firmen:[], gewichte:JSON.parse(JSON.stringify(GEWICHTE_STANDARD)) }; }
+var EINST=["gewichte","mail"];
+function leer(){ return { events:[], personen:[], einladungen:[], verbindungen:[], clubs:[], firmen:[], gewichte:JSON.parse(JSON.stringify(GEWICHTE_STANDARD)), mail:mailLeer() }; }
 function normal(d){
   d=d||leer();
   ["events","personen","einladungen","verbindungen","clubs","firmen"].forEach(function(k){ if(!Array.isArray(d[k])) d[k]=[]; });
   if(!d.gewichte) d.gewichte=JSON.parse(JSON.stringify(GEWICHTE_STANDARD));
   if(d.gewichte.nutzen===undefined) d.gewichte.nutzen=GEWICHTE_STANDARD.nutzen;
+  d.mail=mailNormal(d.mail);
   return d;
 }
 var speicher={
@@ -467,18 +481,18 @@ function allesLaden(){
   }).then(function(l){
     var d=leer(); SNAP={};
     TABELLEN.forEach(function(t,i){ SNAP[t]={}; d[t]=l[i].map(function(r){ return r.daten; }); });
-    var g=l[TABELLEN.length].filter(function(r){ return r.id==="gewichte"; })[0];
-    if(g) d.gewichte=g.daten;
+    var zeilenE=l[TABELLEN.length], da={};
+    EINST.forEach(function(k){ var r=zeilenE.filter(function(x){ return x.id===k; })[0]; if(r){ d[k]=r.daten; da[k]=1; } });
     D=normal(d);
     TABELLEN.forEach(function(t){ D[t].forEach(function(o){ SNAP[t][o.id]=JSON.stringify(o); }); });
-    SNAP.gewichte=g ? JSON.stringify(D.gewichte) : null;
+    EINST.forEach(function(k){ SNAP["e:"+k]=da[k] ? JSON.stringify(D[k]) : null; });
     STAND=st;
   });
 }
 
 /* Was ist seit dem letzten Abgleich hier anders? */
 function aenderungen(){
-  var a={ up:{}, weg:{}, n:0, g:null };
+  var a={ up:{}, weg:{}, n:0, e:{} };
   TABELLEN.forEach(function(t){
     var snap=SNAP[t]||(SNAP[t]={}), da={}, up={};
     D[t].forEach(function(o){
@@ -491,8 +505,7 @@ function aenderungen(){
     a.weg[t]=Object.keys(snap).filter(function(id){ return !da[id]; });
     a.n+=a.up[t].length+a.weg[t].length;
   });
-  var g=JSON.stringify(D.gewichte);
-  if(g!==SNAP.gewichte){ a.g=g; a.n++; }
+  EINST.forEach(function(k){ var s=JSON.stringify(D[k]); if(s!==SNAP["e:"+k]){ a.e[k]=s; a.n++; } });
   return a;
 }
 function senden(){
@@ -516,11 +529,11 @@ function senden(){
       });
     })(a.weg[t].slice(j,j+100));
   });
-  if(a.g) schritte.push(function(){
-    return sb.from("einstellungen").upsert({ id:"gewichte", daten:JSON.parse(a.g) }).then(function(r){
-      if(r.error) throw r.error; SNAP.gewichte=a.g;
+  Object.keys(a.e).forEach(function(k){ schritte.push(function(){
+    return sb.from("einstellungen").upsert({ id:k, daten:JSON.parse(a.e[k]) }).then(function(r){
+      if(r.error) throw r.error; SNAP["e:"+k]=a.e[k];
     });
-  });
+  }); });
   return schritte.reduce(function(p,f){ return p.then(f); },Promise.resolve()).then(function(){ return a.n; });
 }
 /* Kurz sammeln, dann der Reihe nach senden. Klappt es nicht, alle 15 Sekunden noch einmal. */
@@ -552,11 +565,13 @@ function kanon(o){
 function ersetzen(o,n){ Object.keys(o).forEach(function(k){ delete o[k]; }); Object.assign(o,n); }
 function einarbeiten(t,rows){
   if(t==="einstellungen"){
-    var g=rows.filter(function(r){ return r.id==="gewichte"; })[0];
-    if(!g || JSON.stringify(D.gewichte)!==SNAP.gewichte) return false;
-    var anders=kanon(g.daten)!==kanon(D.gewichte);
-    if(anders) ersetzen(D.gewichte,g.daten);
-    SNAP.gewichte=JSON.stringify(D.gewichte);
+    var anders=false;
+    EINST.forEach(function(k){
+      var g=rows.filter(function(r){ return r.id===k; })[0];
+      if(!g || JSON.stringify(D[k])!==SNAP["e:"+k]) return;
+      if(kanon(g.daten)!==kanon(D[k])){ ersetzen(D[k],k==="mail"?mailNormal(g.daten):g.daten); anders=true; }
+      SNAP["e:"+k]=JSON.stringify(D[k]);
+    });
     return anders;
   }
   var snap=SNAP[t]||(SNAP[t]={}), lokal={}, fern={}, neu=false;
@@ -760,6 +775,7 @@ function zeichnen(){
   $("sicht-event").hidden = S.sicht!=="event";
   $("sicht-personen").hidden = S.sicht!=="personen";
   $("sicht-clubs").hidden = S.sicht!=="clubs" && S.sicht!=="betriebe";
+  $("sicht-post").hidden = S.sicht!=="post";
   alle(".ul-knopf",function(b){ b.setAttribute("aria-selected",String(b.dataset.sicht===S.sicht)); });
   seitenleisteZeichnen();
   var schl=S.sicht+(S.sicht==="event"?S.eventId:(S.sicht==="clubs"?(S.clubId||S.clubTab):""));
@@ -768,6 +784,7 @@ function zeichnen(){
   else if(S.sicht==="event") zeichneEvent();
   else if(S.sicht==="clubs") zeichneClubs();
   else if(S.sicht==="betriebe") zeichneBetriebe();
+  else if(S.sicht==="post") zeichnePost();
   else zeichnePersonen();
 }
 /* Seitenleiste am Rechner: welcher Punkt ist aktiv, und das zuletzt geöffnete Event als eigener Punkt */
@@ -1196,6 +1213,8 @@ function tabDanach(e){
   var xs=einlVon(e.id).filter(function(x){ return ["zugesagt","erschienen","nicht_erschienen"].indexOf(x.status)>=0; });
   var h='<p class="hint erkl" style="margin:0 0 12px">Nach dem Abend festhalten, wer da war und was entstanden ist. Daraus lernt die App für die nächsten Events.</p>';
   if(!xs.length){ $("tabInhalt").innerHTML=h+'<div class="leer">Noch keine Zusagen. Hier erscheinen später alle, die zugesagt haben.</div>'; return; }
+  var daWaren=xs.filter(function(x){ return x.status==="erschienen"; }).length;
+  if(daWaren) h+='<div class="knopfreihe" style="margin:0 0 12px"><button class="btn" id="mailDa">Mail an alle, die da waren ('+daWaren+')</button></div>';
   h+='<div class="liste">'+xs.map(function(x){
     var p=pers(x.personId); if(!p) return ""; x.ergebnis=x.ergebnis||{};
     return '<div class="kand"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="flex:1;min-width:140px">'+esc(p.name)+'</b>'+
@@ -1222,6 +1241,7 @@ function tabDanach(e){
   }).join("")+'</div>';
   var box=$("tabInhalt"); box.innerHTML=h;
   alle("[data-da]",function(b){ b.onclick=function(){ var x=D.einladungen.filter(function(y){ return y.id===b.dataset.da; })[0]; statusSetzen(x,b.dataset.wert); sichern(); }; },box);
+  if($("mailDa")) $("mailDa").onclick=function(){ mailFenster({ eventId:e.id, gruppe:"erschienen" }); };
   alle("[data-mark]",function(c){ c.onchange=function(){
     var x=D.einladungen.filter(function(y){ return y.id===c.dataset.mark; })[0]; x.ergebnis=x.ergebnis||{};
     x.ergebnis[c.dataset.k]=c.checked;
@@ -1981,6 +2001,10 @@ function personFormular(alt,e){
       D.personen.filter(function(q){ return q.id!==p.id; }).sort(function(a,b){ return a.name.localeCompare(b.name,"de"); })
         .map(function(q){ return '<option value="'+esc(q.id)+'"'+(p.kamUeber===q.id?' selected':'')+'>'+esc(q.name)+'</option>'; }).join("")+'</select></div></div>'+
     '<div class="field"><label for="p_notiz">Notizen</label><textarea id="p_notiz">'+esc(p.notizen||"")+'</textarea></div>'+
+    (!alt&&!e&&D.events.length?'<div class="field"><label for="p_event">War bei einem Event?</label><select id="p_event"><option value="">nein oder später eintragen</option>'+
+      D.events.slice().sort(function(a,b){ return a.datum<b.datum?1:-1; }).map(function(x){ return '<option value="'+esc(x.id)+'">'+esc((x.name||x.thema||"Event")+(x.datum?", "+deDatum(x.datum):""))+'</option>'; }).join("")+
+      '</select><span class="hint erkl">Die Person steht dann bei diesem Event unter „Waren da“.</span></div>':'')+
+    '<label class="check"><input type="checkbox" id="p_keineMails"'+(p.keineMails?' checked':'')+'><span><b>Keine Rundmails</b><br>Bekommt keine Mails über Post, zum Beispiel nach einer Abmeldung.</span></label>'+
     '<p class="err" id="p_err" hidden></p>',
     '<button class="btn primary" id="pSpeichern">'+(alt?"Speichern":"Person anlegen")+'</button>'+
     (alt?'<div class="spacer"></div><button class="btn ghost" id="pLoesch" style="color:var(--bad)">Löschen</button>':''));
@@ -2008,7 +2032,8 @@ function personFormular(alt,e){
     }).filter(Boolean);
     neu.wichtigkeit=$("p_wichtig").value?Number($("p_wichtig").value):undefined;
     neu.kamUeber=$("p_kam").value||undefined;
-    if(!alt){ D.personen.push(neu); if(e) zurEvent(e.id,neu.id,"vorgeschlagen"); }
+    neu.keineMails=$("p_keineMails").checked||undefined;
+    if(!alt){ D.personen.push(neu); if(e) zurEvent(e.id,neu.id,"vorgeschlagen"); else if($("p_event") && $("p_event").value) zurEvent($("p_event").value,neu.id,"erschienen"); }
     speicher.sichern(D); zeichnen(); profil(neu.id,e); toast(alt?"Gespeichert.":"Person angelegt.");
   };
   if($("pLoesch")) $("pLoesch").onclick=function(){
@@ -2740,7 +2765,7 @@ function einstellungen(){
     $("allesBox").innerHTML='<div class="bestaetigen"><p style="margin:0">Wirklich <b>alle</b> Events, Personen, Verbindungen und Clubs löschen?</p>'+
       '<div class="reihe"><button class="btn danger" id="jaBtn">Alles löschen</button><button class="btn" id="neinBtn">Abbrechen</button></div></div>';
     $("neinBtn").onclick=einstellungen;
-    $("jaBtn").onclick=function(){ var g=D.gewichte; D=leer(); D.gewichte=g; S.sicht="start"; fensterZu(); sichern(); toast("Alles gelöscht."); };
+    $("jaBtn").onclick=function(){ var g=D.gewichte, m=D.mail; D=leer(); D.gewichte=g; m.ausgang=[]; D.mail=m; S.sicht="start"; fensterZu(); sichern(); toast("Alles gelöscht."); };
   };
 }
 
@@ -3053,12 +3078,287 @@ function umzug(){
   });
 }
 
+/* ---------------- Post: Vorlagen, Regeln, Postausgang (seit 29.11.2026) ----------------
+   Gespeichert in einstellungen, Zeile "mail". Die App merkt Mails nur vor (Status "wartet").
+   Verschicken kommt später vom Server über das eigene Postfach, höchstens MAIL_TAG am Tag. */
+var MAIL_TAG=50;
+var GRUPPEN=[
+  {k:"erschienen", t:"Waren da", s:["erschienen"]},
+  {k:"zugesagt", t:"Haben zugesagt", s:["zugesagt","erschienen"]},
+  {k:"offen", t:"Eingeladen, ohne Antwort", s:["eingeladen","keine_antwort"]},
+  {k:"abgesagt", t:"Haben abgesagt", s:["abgesagt"]},
+  {k:"nicht_da", t:"Zugesagt, aber nicht da", s:["nicht_erschienen"]},
+  {k:"alle", t:"Alle Eingeladenen", s:["eingeladen","zugesagt","abgesagt","keine_antwort","erschienen","nicht_erschienen"]}
+];
+var PLATZHALTER="{name} {vorname} {nachname} {firma} {event} {thema} {datum} {ort}";
+function mailLeer(){ return { vorlagen:[
+  {id:"v_danke", name:"Danke fürs Kommen", betreff:"Danke für den Abend", text:"Guten Tag {name},\n\nvielen Dank, dass Sie bei {event} dabei waren. Wir haben uns sehr gefreut und melden uns, sobald der nächste Abend feststeht.\n\nViele Grüße"},
+  {id:"v_erinnerung", name:"Erinnerung vor dem Abend", betreff:"Wir freuen uns auf Sie: {event}", text:"Guten Tag {name},\n\nkurz zur Erinnerung: {event} ist am {datum}{ort}. Wir freuen uns auf Sie.\n\nViele Grüße"}
+ ], regeln:[], ausgang:[] }; }
+function mailNormal(m){ m=(m&&typeof m==="object")?m:mailLeer(); ["vorlagen","regeln","ausgang"].forEach(function(k){ if(!Array.isArray(m[k])) m[k]=[]; }); return m; }
+function mailAdresse(p){ var k=(p.kontaktwege||[]).filter(function(k){ return k.art==="E-Mail" && /@/.test(k.wert||""); })[0]; return k?k.wert.trim():""; }
+function nameRein(p){ return String(p.name||"").replace(/\s*\(.*?\)\s*/g," ").trim(); }
+function vorname(p){ var t=nameRein(p).split(/\s+/).filter(function(w){ return !/^(dr|prof|dipl|ing)\.?/i.test(w); }); return t[0]||""; }
+function nachname(p){ var t=nameRein(p).split(/\s+/); return t[t.length-1]||""; }
+function mailFuellen(s,p,e){
+  return String(s||"").replace(/\{name\}/g,nameRein(p)).replace(/\{vorname\}/g,vorname(p)).replace(/\{nachname\}/g,nachname(p))
+    .replace(/\{firma\}/g,p.firma||"").replace(/\{event\}/g,e?(e.name||e.thema||""):"").replace(/\{thema\}/g,e?(e.thema||""):"")
+    .replace(/\{datum\}/g,e&&e.datum?deDatumLang(e.datum):"").replace(/\{ort\}/g,e&&e.ort?" in "+e.ort:"").replace(/ {2,}/g," ");
+}
+function vorlage(id){ return D.mail.vorlagen.filter(function(v){ return v.id===id; })[0]; }
+function gruppe(k){ return GRUPPEN.filter(function(g){ return g.k===k; })[0]||GRUPPEN[0]; }
+function gruppenPersonen(eventId,gk){
+  var g=gruppe(gk);
+  return einlVon(eventId).filter(function(x){ return g.s.indexOf(x.status)>=0; }).map(function(x){ return pers(x.personId); }).filter(Boolean);
+}
+function meineAdresse(){ return ICH&&ICH.email||""; }
+/* Eine Mail in den Postausgang legen. Regeln legen dieselbe Mail an dieselbe Person nur einmal an. */
+function vormerken(p,v,e,regel){
+  var M=D.mail, test=regel&&regel.test, an=test?meineAdresse():mailAdresse(p);
+  if(!an || (!test && p.keineMails)) return false;
+  if(regel && M.ausgang.some(function(m){ return m.regelId===regel.id && m.personId===p.id && m.eventId===(e?e.id:null); })) return false;
+  M.ausgang.push({ id:uid(), personId:p.id, an:an, betreff:(test?"[Test] ":"")+mailFuellen(v.betreff,p,e), text:mailFuellen(v.text,p,e),
+    vorlageId:v.id||null, regelId:regel?regel.id:null, eventId:e?e.id:null, test:!!test, erstellt:new Date().toISOString(), von:ICH&&(ICH.name||ICH.email)||"", status:"wartet" });
+  return true;
+}
+/* Wen eine Regel wann treffen würde: je Event der Stichtag (Eventdatum plus oder minus Tage) und die Gruppe */
+function regelTreffer(r){
+  var v=vorlage(r.vorlageId), out=[]; if(!v) return out;
+  D.events.forEach(function(e){
+    if(!e.datum || (r.eventId && r.eventId!==e.id)) return;
+    var d=new Date(e.datum+"T12:00:00"); d.setDate(d.getDate()+(r.wann==="vor"?-1:1)*(Number(r.tage)||0));
+    var tag=ymd(d), ps=gruppenPersonen(e.id,r.gruppe), schon=0, ohne=0, bereit=[];
+    ps.forEach(function(p){
+      if(D.mail.ausgang.some(function(m){ return m.regelId===r.id && m.personId===p.id && m.eventId===e.id; })) schon++;
+      else if(!r.test && (!mailAdresse(p)||p.keineMails)) ohne++;
+      else bereit.push(p);
+    });
+    out.push({e:e, tag:tag, bereit:bereit, schon:schon, ohne:ohne});
+  });
+  return out.sort(function(a,b){ return a.tag<b.tag?-1:1; });
+}
+function regelSatz(r){
+  var v=vorlage(r.vorlageId), e=r.eventId?ev(r.eventId):null;
+  return (Number(r.tage)||0)+" Tage "+(r.wann==="vor"?"vor":"nach")+" "+(e?"„"+(e.name||e.thema)+"“":"jedem Event")+" an „"+gruppe(r.gruppe).t+"“ mit „"+(v?v.name:"Vorlage fehlt")+"“";
+}
+function heuteFaellig(){
+  var h=ymd(new Date()), grenze=ymd(new Date(Date.now()-14*86400000)), l=[];
+  D.mail.regeln.filter(function(r){ return r.an; }).forEach(function(r){
+    regelTreffer(r).forEach(function(t){ if(t.tag<=h && t.tag>=grenze && t.bereit.length) l.push({r:r,t:t}); });
+  });
+  return l;
+}
+
+function zeichnePost(){
+  var box=$("sicht-post"), t=S.postTab||"ausgang", M=D.mail;
+  var wartet=M.ausgang.filter(function(m){ return m.status==="wartet"; }).length;
+  box.innerHTML='<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><div style="flex:1"><h2 style="font-size:22px">Post</h2>'+
+      '<p class="hint" style="margin:2px 0 0">Mails an das Netzwerk: Vorlagen schreiben, Regeln einstellen, Empfänger auswählen.</p></div>'+
+      '<button class="btn primary" id="mailNeu">Neue Mail</button></div>'+
+    '<p class="infobox" style="margin-bottom:12px">Das eigene Postfach wird gerade eingerichtet. Bis dahin legt die App Mails nur in den Postausgang. Einzelne Mails lassen sich dort schon im Mailprogramm öffnen.</p>'+
+    '<div class="modus" id="postTabs" style="margin-bottom:14px"><button data-pt="ausgang">Postausgang'+(wartet?' · '+wartet:'')+'</button><button data-pt="regeln">Regeln</button><button data-pt="vorlagen">Vorlagen</button><button data-pt="eingang">Eingang</button></div>'+
+    '<div id="postInhalt"></div>';
+  alle("#postTabs button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.pt===t)); b.onclick=function(){ S.postTab=b.dataset.pt; zeichnePost(); }; },box);
+  $("mailNeu").onclick=function(){ mailFenster({}); };
+  if(t==="regeln") postRegeln(); else if(t==="vorlagen") postVorlagen(); else if(t==="eingang") postEingang(); else postAusgang();
+}
+var MAILSTATUS={wartet:{t:"Wartet",f:"warn"}, gesendet:{t:"Gesendet",f:"ok"}, fehler:{t:"Fehler",f:"bad"}};
+function postAusgang(){
+  var box=$("postInhalt"), l=D.mail.ausgang.slice().sort(function(a,b){ return a.erstellt<b.erstellt?1:-1; });
+  if(!l.length){ box.innerHTML='<div class="leer">Noch keine Mails. Über „Neue Mail“ oder eine Regel kommen sie hierher.</div>'; return; }
+  var w=l.filter(function(m){ return m.status==="wartet"; }).length;
+  box.innerHTML=(w>MAIL_TAG?'<p class="hint" style="margin:0 0 10px">Es gehen höchstens '+MAIL_TAG+' Mails am Tag raus. Der Rest folgt an den nächsten Tagen.</p>':'')+
+    '<div class="liste">'+l.map(function(m){
+      var p=pers(m.personId), s=MAILSTATUS[m.status]||MAILSTATUS.wartet;
+      return '<button class="karte" data-mail="'+esc(m.id)+'"><span style="min-width:0;flex:1"><b>'+esc(m.betreff||"(ohne Betreff)")+'</b>'+
+        '<small>'+esc((p?p.name:"gelöschte Person")+" · "+m.an)+'</small><small>'+esc(deZeit(m.erstellt)+(m.regelId?" · per Regel":""))+'</small></span>'+
+        '<span class="chip '+s.f+'">'+esc(s.t)+'</span></button>';
+    }).join("")+'</div>'+
+    (w?'<div class="knopfreihe" style="margin-top:12px"><button class="btn ghost" id="wartendeWeg" style="color:var(--bad)">Alle wartenden löschen ('+w+')</button></div>':'');
+  alle("[data-mail]",function(b){ b.onclick=function(){ mailAnsehen(b.dataset.mail); }; },box);
+  if($("wartendeWeg")) $("wartendeWeg").onclick=function(){
+    D.mail.ausgang=D.mail.ausgang.filter(function(m){ return m.status!=="wartet"; }); sichern(); toast("Wartende Mails gelöscht.");
+  };
+}
+function mailAnsehen(id){
+  var m=D.mail.ausgang.filter(function(x){ return x.id===id; })[0]; if(!m) return;
+  var p=pers(m.personId);
+  fenster("Mail",
+    '<dl class="kv"><dt>An</dt><dd>'+esc((p?p.name+", ":"")+m.an)+'</dd><dt>Betreff</dt><dd>'+esc(m.betreff)+'</dd><dt>Stand</dt><dd>'+esc((MAILSTATUS[m.status]||MAILSTATUS.wartet).t+", angelegt "+deZeit(m.erstellt)+(m.von?" von "+m.von:""))+'</dd></dl>'+
+    '<p class="mail-text">'+esc(m.text)+'</p>',
+    '<a class="btn primary" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:'+esc(m.an)+'?subject='+encodeURIComponent(m.betreff)+'&body='+encodeURIComponent(m.text)+'">Im Mailprogramm öffnen</a>'+
+    (m.status==="wartet"?'<button class="btn" id="mGesendet">Habe ich selbst gesendet</button>':'')+
+    '<div class="spacer"></div><button class="btn ghost" id="mWeg" style="color:var(--bad)">Löschen</button>');
+  if($("mGesendet")) $("mGesendet").onclick=function(){
+    m.status="gesendet"; m.gesendet=new Date().toISOString();
+    if(p && !m.test) p.kontakte=(p.kontakte||[]).concat([{ datum:ymd(new Date()), art:"E-Mail", notiz:m.betreff }]);
+    fensterZu(); sichern(); toast("Als gesendet eingetragen.");
+  };
+  $("mWeg").onclick=function(){ D.mail.ausgang=D.mail.ausgang.filter(function(x){ return x.id!==id; }); fensterZu(); sichern(); toast("Gelöscht."); };
+}
+function postEingang(){
+  $("postInhalt").innerHTML='<div class="leer">Der Eingang kommt mit dem eigenen Postfach. Antworten landen dann hier und direkt bei der richtigen Person.</div>';
+}
+function postVorlagen(){
+  var box=$("postInhalt"), l=D.mail.vorlagen;
+  box.innerHTML='<div class="knopfreihe" style="margin-bottom:12px"><button class="btn" id="vNeu">Neue Vorlage</button></div>'+
+    (l.length?'<div class="liste">'+l.map(function(v){
+      var n=D.mail.regeln.filter(function(r){ return r.vorlageId===v.id; }).length;
+      return '<button class="karte" data-vorl="'+esc(v.id)+'"><span style="min-width:0;flex:1"><b>'+esc(v.name)+'</b><small>'+esc(v.betreff)+'</small></span>'+
+        (n?'<span class="chip akz">'+plural(n,"Regel","Regeln")+'</span>':'')+'</button>';
+    }).join("")+'</div>':'<div class="leer">Noch keine Vorlage.</div>');
+  $("vNeu").onclick=function(){ vorlageFenster(null); };
+  alle("[data-vorl]",function(b){ b.onclick=function(){ vorlageFenster(vorlage(b.dataset.vorl)); }; },box);
+}
+function vorlageFenster(alt){
+  var v=alt||{ name:"", betreff:"", text:"Guten Tag {name},\n\n\n\nViele Grüße" };
+  fenster(alt?"Vorlage bearbeiten":"Neue Vorlage",
+    '<div class="field"><label for="v_name">Name der Vorlage</label><input id="v_name" value="'+esc(v.name)+'" placeholder="zum Beispiel Danke fürs Kommen"></div>'+
+    '<div class="field"><label for="v_betreff">Betreff</label><input id="v_betreff" value="'+esc(v.betreff)+'"></div>'+
+    '<div class="field"><label for="v_text">Text</label><textarea id="v_text" rows="10">'+esc(v.text)+'</textarea>'+
+      '<span class="hint erkl">Platzhalter: '+esc(PLATZHALTER)+'. Die App setzt sie für jede Person ein.</span></div>'+
+    '<p class="err" id="v_err" hidden></p>',
+    '<button class="btn primary" id="vSpeichern">Speichern</button>'+(alt?'<div class="spacer"></div><button class="btn ghost" id="vWeg" style="color:var(--bad)">Löschen</button>':''));
+  $("vSpeichern").onclick=function(){
+    var n=$("v_name").value.trim(), b=$("v_betreff").value.trim(), t=$("v_text").value;
+    if(!n||!b){ $("v_err").hidden=false; $("v_err").textContent="Name und Betreff fehlen noch."; return; }
+    var z=alt||{ id:uid() }; z.name=n; z.betreff=b; z.text=t;
+    if(!alt) D.mail.vorlagen.push(z);
+    fensterZu(); S.postTab="vorlagen"; sichern(); toast("Vorlage gespeichert.");
+  };
+  if($("vWeg")) $("vWeg").onclick=function(){
+    if(D.mail.regeln.some(function(r){ return r.vorlageId===alt.id; })){ toast("Eine Regel nutzt diese Vorlage. Erst die Regel ändern."); return; }
+    D.mail.vorlagen=D.mail.vorlagen.filter(function(x){ return x.id!==alt.id; }); fensterZu(); sichern(); toast("Vorlage gelöscht.");
+  };
+}
+function postRegeln(){
+  var box=$("postInhalt"), l=D.mail.regeln, h=ymd(new Date()), bis=ymd(new Date(Date.now()+30*86400000));
+  var f=heuteFaellig(), nf=f.reduce(function(s,x){ return s+x.t.bereit.length; },0);
+  var bald=[]; l.filter(function(r){ return r.an; }).forEach(function(r){ regelTreffer(r).forEach(function(t){ if(t.tag>h && t.tag<=bis && (t.bereit.length||t.ohne)) bald.push({r:r,t:t}); }); });
+  bald.sort(function(a,b){ return a.t.tag<b.t.tag?-1:1; });
+  box.innerHTML='<p class="hint erkl" style="margin:0 0 12px">Eine Regel sagt: so viele Tage vor oder nach einem Event bekommt eine Gruppe eine Vorlage. Im Testmodus gehen alle Mails nur an '+esc(meineAdresse()||"dich selbst")+'.</p>'+
+    '<div class="knopfreihe" style="margin-bottom:12px"><button class="btn" id="rNeu">Neue Regel</button></div>'+
+    (l.length?'<div class="liste">'+l.map(function(r){
+      return '<button class="karte" data-regel="'+esc(r.id)+'"><span style="min-width:0;flex:1"><b>'+esc(r.name||"Regel")+'</b><small>'+esc(regelSatz(r))+'</small></span>'+
+        '<span class="chip '+(r.an?(r.test?"warn":"ok"):"")+'">'+(r.an?(r.test?"Test":"An"):"Aus")+'</span></button>';
+    }).join("")+'</div>':'<div class="leer">Noch keine Regel. Zum Beispiel: 3 Tage nach jedem Event an alle, die da waren, die Vorlage „Danke fürs Kommen“.</div>')+
+    '<div class="sec-label">Heute fällig</div>'+
+    (nf?'<div class="liste">'+f.map(function(x){ return '<div class="infobox"><b>'+esc(x.r.name||"Regel")+'</b> · '+esc(x.t.e.name||x.t.e.thema)+': '+plural(x.t.bereit.length,"Mail","Mails")+'</div>'; }).join("")+'</div>'+
+      '<div class="knopfreihe" style="margin-top:8px"><button class="btn primary" id="rJetzt">Jetzt in den Postausgang ('+nf+')</button></div>'+
+      '<p class="hint" style="margin:6px 0 0">Mit dem eigenen Postfach passiert das später jeden Morgen von selbst.</p>'
+     :'<div class="leer">Heute ist nichts fällig.</div>')+
+    '<div class="sec-label">Nächste 30 Tage</div>'+
+    (bald.length?'<div class="liste">'+bald.map(function(x){ return '<div class="infobox">'+esc(deDatum(x.t.tag))+' · <b>'+esc(x.r.name||"Regel")+'</b> · '+esc(x.t.e.name||x.t.e.thema)+': '+plural(x.t.bereit.length,"Mail","Mails")+(x.t.ohne?' ('+x.t.ohne+' ohne E-Mail)':'')+'</div>'; }).join("")+'</div>'
+     :'<div class="leer">In den nächsten 30 Tagen ist nichts geplant.</div>');
+  $("rNeu").onclick=function(){ regelFenster(null); };
+  alle("[data-regel]",function(b){ b.onclick=function(){ regelFenster(D.mail.regeln.filter(function(r){ return r.id===b.dataset.regel; })[0]); }; },box);
+  if($("rJetzt")) $("rJetzt").onclick=function(){
+    var n=0; f.forEach(function(x){ var v=vorlage(x.r.vorlageId); x.t.bereit.forEach(function(p){ if(vormerken(p,v,x.t.e,x.r)) n++; }); });
+    S.postTab="ausgang"; sichern(); toast(plural(n,"Mail","Mails")+" im Postausgang.");
+  };
+}
+function regelFenster(alt){
+  if(!D.mail.vorlagen.length){ toast("Erst eine Vorlage anlegen."); return; }
+  var r=alt||{ name:"", an:true, test:true, wann:"nach", tage:3, gruppe:"erschienen", eventId:"", vorlageId:D.mail.vorlagen[0].id };
+  var evs=D.events.slice().sort(function(a,b){ return a.datum<b.datum?1:-1; });
+  fenster(alt?"Regel bearbeiten":"Neue Regel",
+    '<div class="field"><label for="r_name">Name</label><input id="r_name" value="'+esc(r.name)+'" placeholder="zum Beispiel Danke nach dem Abend"></div>'+
+    '<div class="two"><div class="field"><label for="r_tage">Tage</label><input id="r_tage" type="number" min="0" max="365" class="mono" value="'+esc(r.tage)+'"></div>'+
+      '<div class="field"><label for="r_wann">Wann</label><select id="r_wann"><option value="nach"'+(r.wann!=="vor"?' selected':'')+'>nach dem Event</option><option value="vor"'+(r.wann==="vor"?' selected':'')+'>vor dem Event</option></select></div></div>'+
+    '<div class="field"><label for="r_event">Welches Event</label><select id="r_event"><option value="">jedes Event</option>'+
+      evs.map(function(e){ return '<option value="'+esc(e.id)+'"'+(r.eventId===e.id?' selected':'')+'>'+esc((e.name||e.thema)+(e.datum?", "+deDatum(e.datum):""))+'</option>'; }).join("")+'</select></div>'+
+    '<div class="field"><label for="r_gruppe">An wen</label><select id="r_gruppe">'+GRUPPEN.map(function(g){ return '<option value="'+g.k+'"'+(r.gruppe===g.k?' selected':'')+'>'+esc(g.t)+'</option>'; }).join("")+'</select></div>'+
+    '<div class="field"><label for="r_vorlage">Vorlage</label><select id="r_vorlage">'+D.mail.vorlagen.map(function(v){ return '<option value="'+esc(v.id)+'"'+(r.vorlageId===v.id?' selected':'')+'>'+esc(v.name)+'</option>'; }).join("")+'</select></div>'+
+    '<label class="check"><input type="checkbox" id="r_an"'+(r.an?' checked':'')+'><span><b>Regel ist an</b></span></label>'+
+    '<label class="check"><input type="checkbox" id="r_test"'+(r.test?' checked':'')+'><span><b>Testmodus</b><br>Alle Mails gehen nur an '+esc(meineAdresse()||"dich selbst")+', zum Ausprobieren.</span></label>'+
+    '<div class="infobox" id="r_vorschau"></div>',
+    '<button class="btn primary" id="rSpeichern">Speichern</button>'+(alt?'<div class="spacer"></div><button class="btn ghost" id="rWeg" style="color:var(--bad)">Löschen</button>':''));
+  function lesen(){ return { id:r.id||"neu", name:$("r_name").value.trim(), an:$("r_an").checked, test:$("r_test").checked, wann:$("r_wann").value,
+    tage:Math.max(0,Math.min(365,Number($("r_tage").value)||0)), gruppe:$("r_gruppe").value, eventId:$("r_event").value, vorlageId:$("r_vorlage").value }; }
+  function vorschau(){
+    var x=lesen(), tr=regelTreffer(x).filter(function(t){ return t.tag>=ymd(new Date(Date.now()-14*86400000)); }).slice(0,4);
+    $("r_vorschau").innerHTML='<b>So läuft es:</b> '+esc(regelSatz(x))+'.'+
+      (tr.length?'<br>'+tr.map(function(t){ return esc(deDatum(t.tag)+" · "+(t.e.name||t.e.thema)+": "+plural(t.bereit.length,"Mail","Mails")+(t.ohne?", "+t.ohne+" ohne E-Mail":"")); }).join("<br>"):'<br>Gerade trifft die Regel niemanden.');
+  }
+  alle("#r_name,#r_tage,#r_wann,#r_event,#r_gruppe,#r_vorlage,#r_an,#r_test",function(el){ el.oninput=el.onchange=vorschau; },$("fenster"));
+  vorschau();
+  $("rSpeichern").onclick=function(){
+    var x=lesen(); if(!x.name) x.name=vorlage(x.vorlageId).name;
+    if(alt) Object.assign(alt,x,{id:alt.id}); else { x.id=uid(); D.mail.regeln.push(x); }
+    fensterZu(); S.postTab="regeln"; sichern(); toast("Regel gespeichert.");
+  };
+  if($("rWeg")) $("rWeg").onclick=function(){ D.mail.regeln=D.mail.regeln.filter(function(z){ return z.id!==alt.id; }); fensterZu(); sichern(); toast("Regel gelöscht."); };
+}
+/* Neue Mail: Vorlage wählen, Empfänger aus Event und Gruppe oder frei aus dem Netzwerk */
+function mailFenster(vor){
+  var sel={}, f={ eventId:vor.eventId||"", gruppe:vor.gruppe||"erschienen", q:"" };
+  var evs=D.events.slice().sort(function(a,b){ return a.datum<b.datum?1:-1; });
+  var v0=D.mail.vorlagen[0]||{ betreff:"", text:"" };
+  fenster("Neue Mail",
+    '<div class="field"><label for="m_vorlage">Vorlage</label><select id="m_vorlage">'+D.mail.vorlagen.map(function(v){ return '<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>'; }).join("")+'<option value="">Eigener Text</option></select></div>'+
+    '<div class="field"><label for="m_betreff">Betreff</label><input id="m_betreff" value="'+esc(v0.betreff)+'"></div>'+
+    '<div class="field"><label for="m_text">Text</label><textarea id="m_text" rows="8">'+esc(v0.text)+'</textarea><span class="hint erkl">Platzhalter: '+esc(PLATZHALTER)+'</span></div>'+
+    '<div class="sec-label" style="margin:4px 0 0">Empfänger</div>'+
+    '<div class="two"><div class="field"><label for="m_event">Aus Event</label><select id="m_event"><option value="">ganzes Netzwerk</option>'+
+      evs.map(function(e){ return '<option value="'+esc(e.id)+'"'+(f.eventId===e.id?' selected':'')+'>'+esc((e.name||e.thema)+(e.datum?", "+deDatum(e.datum):""))+'</option>'; }).join("")+'</select></div>'+
+      '<div class="field"><label for="m_gruppe">Gruppe</label><select id="m_gruppe">'+GRUPPEN.map(function(g){ return '<option value="'+g.k+'"'+(f.gruppe===g.k?' selected':'')+'>'+esc(g.t)+'</option>'; }).join("")+'</select></div></div>'+
+    '<div class="field"><input id="m_suche" type="search" placeholder="Name, Firma, Thema" aria-label="Empfänger suchen"></div>'+
+    '<div class="knopfreihe"><button class="btn klein" id="m_alle">Alle markieren</button><button class="btn klein" id="m_keine">Keine</button></div>'+
+    '<div class="mail-wahl" id="m_liste"></div><p class="hint" id="m_zahl" style="margin:0"></p>'+
+    '<div class="infobox" id="m_vorschau" hidden></div>',
+    '<button class="btn primary" id="m_merken">In den Postausgang</button><button class="btn" id="m_vor">Vorschau</button>');
+  function kandidaten(){
+    var ps=f.eventId?gruppenPersonen(f.eventId,f.gruppe):D.personen.slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name),"de"); });
+    var q=norm(f.q);
+    return ps.filter(function(p){ return !q || [p.name,p.firma,p.position,p.rolle,(p.tags||[]).join(" ")].join(" ").toLowerCase().indexOf(q)>=0; });
+  }
+  function liste(){
+    var ps=kandidaten(), mit=ps.filter(function(p){ return mailAdresse(p) && !p.keineMails; }), ohne=ps.length-mit.length;
+    $("m_liste").innerHTML=mit.length?mit.map(function(p){
+      return '<label><input type="checkbox" data-wahl="'+esc(p.id)+'"'+(sel[p.id]?' checked':'')+'><span style="min-width:0"><b>'+esc(p.name)+'</b><small>'+esc([p.firma,mailAdresse(p)].filter(Boolean).join(" · "))+'</small></span></label>';
+    }).join(""):'<p class="hint" style="margin:6px">Hier hat niemand eine E-Mail-Adresse.</p>';
+    alle("[data-wahl]",function(c){ c.onchange=function(){ if(c.checked) sel[c.dataset.wahl]=1; else delete sel[c.dataset.wahl]; zahl_(); }; },$("m_liste"));
+    $("m_liste").dataset.ohne=ohne; zahl_();
+  }
+  function zahl_(){ var n=Object.keys(sel).length, o=Number($("m_liste").dataset.ohne)||0;
+    $("m_zahl").textContent=plural(n,"Person","Personen")+" ausgewählt"+(o?". "+(o===1?"1 Person ohne E-Mail oder mit „Keine Rundmails“ ist":o+" Personen ohne E-Mail oder mit „Keine Rundmails“ sind")+" ausgeblendet.":".");
+    $("m_merken").textContent="In den Postausgang ("+n+")"; }
+  $("m_vorlage").onchange=function(){ var v=vorlage(this.value); if(v){ $("m_betreff").value=v.betreff; $("m_text").value=v.text; } };
+  $("m_event").onchange=function(){ f.eventId=this.value; sel={}; if(f.eventId) kandidaten().forEach(function(p){ if(mailAdresse(p)&&!p.keineMails) sel[p.id]=1; }); liste(); };
+  $("m_gruppe").onchange=function(){ f.gruppe=this.value; if(f.eventId){ sel={}; kandidaten().forEach(function(p){ if(mailAdresse(p)&&!p.keineMails) sel[p.id]=1; }); } liste(); };
+  $("m_suche").oninput=function(){ f.q=this.value; liste(); };
+  $("m_alle").onclick=function(){ kandidaten().forEach(function(p){ if(mailAdresse(p)&&!p.keineMails) sel[p.id]=1; }); liste(); };
+  $("m_keine").onclick=function(){ sel={}; liste(); };
+  $("m_vor").onclick=function(){
+    var p=pers(Object.keys(sel)[0]), e=f.eventId?ev(f.eventId):null, b=$("m_vorschau");
+    if(!p){ toast("Erst jemanden auswählen."); return; }
+    b.hidden=false; b.innerHTML='<b>So sieht es für '+esc(p.name)+' aus</b><br><b>'+esc(mailFuellen($("m_betreff").value,p,e))+'</b><p class="mail-text">'+esc(mailFuellen($("m_text").value,p,e))+'</p>';
+    b.scrollIntoView({block:"nearest"});
+  };
+  $("m_merken").onclick=function(){
+    var ids=Object.keys(sel), e=f.eventId?ev(f.eventId):null, v={ id:$("m_vorlage").value||null, betreff:$("m_betreff").value.trim(), text:$("m_text").value };
+    if(!ids.length){ toast("Erst jemanden auswählen."); return; }
+    if(!v.betreff){ toast("Der Betreff fehlt."); $("m_betreff").focus(); return; }
+    var n=0; ids.forEach(function(id){ var p=pers(id); if(p && vormerken(p,v,e,null)) n++; });
+    fensterZu(); S.sicht="post"; S.postTab="ausgang"; sichern(); toast(plural(n,"Mail","Mails")+" im Postausgang.");
+  };
+  if(f.eventId) kandidaten().forEach(function(p){ if(mailAdresse(p)&&!p.keineMails) sel[p.id]=1; });
+  liste();
+}
+
 /* ---------------- Start ---------------- */
 function start(){
   themaAnwenden(); hilfeAnwenden();
   $("markeBtn").onclick=function(){ fensterZu(); S.sicht="start"; zeichnen(); };
   $("einstBtn").onclick=einstellungen;
-  $("neuBtn").onclick=$("neuBtn2").onclick=function(){ eventFormular(null); };
+  $("neuBtn2").onclick=function(){ eventFormular(null); };
+  $("neuPersBtn").onclick=function(){ personFormular(null,null); };
+  $("postBtn").onclick=function(){ navGehen("post"); };
+  $("neuBtn").onclick=function(){
+    fenster("Neu anlegen",'<div class="liste"><button class="btn primary" id="wEvent">Neues Event</button><button class="btn" id="wPerson">Neue Person</button></div>','');
+    $("wEvent").onclick=function(){ eventFormular(null); };
+    $("wPerson").onclick=function(){ personFormular(null,null); };
+  };
   alle(".sl-knopf[data-ziel]",function(b){ b.onclick=function(){ navGehen(b.dataset.ziel); }; });
   alle(".ul-knopf",function(b){ b.onclick=function(){ fensterZu(); navGehen(b.dataset.sicht); }; });
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) abrufen(); });
