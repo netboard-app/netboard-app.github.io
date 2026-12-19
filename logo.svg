@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2790 310" width="2790" height="310">
+  <defs>
+    <linearGradient id="w" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="310"><stop offset="0" stop-color="#ffffff" stop-opacity=".98"/><stop offset="1" stop-color="#b9ccff" stop-opacity=".7"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="310"><stop offset="0" stop-color="#a9c3ff"/><stop offset="1" stop-color="#2f6bff" stop-opacity=".9"/></linearGradient>
+  </defs>
+  <g fill="none" stroke-width="42" stroke-linejoin="round">
+    <g stroke="url(#w)">
+      <path d="M22 300V32L322 278V10"/>
+      <path d="M740 31H480A50 50 0 0 0 430 81V229A50 50 0 0 0 480 279H740M430 155H700"/>
+      <path d="M800 31H1140M970 31V300"/>
+    </g>
+    <g stroke="url(#b)">
+      <path d="M1220 10V229A50 50 0 0 0 1270 279H1530A50 50 0 0 0 1580 229V10M1400 90V279"/>
+      <path d="M1740 31H1950A50 50 0 0 1 2000 81V229A50 50 0 0 1 1950 279H1740A50 50 0 0 1 1690 229V81A50 50 0 0 1 1740 31Z"/>
+      <path d="M2115 300V31H2340A50 50 0 0 1 2390 81V115A50 50 0 0 1 2340 165H2115M2270 165L2395 300"/>
+      <path d="M2510 10V300M2765 14L2610 155H2510M2610 155L2768 298"/>
+    </g>
+  </g>
+</svg>

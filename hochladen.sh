@@ -31,7 +31,7 @@ echo "$STAND" > version.txt
 
 # Hochladen per FTP, nur wenn Zugangsdaten hinterlegt sind (FTP_HOST, FTP_USER, FTP_PASS, FTP_ORDNER)
 if [ -n "$FTP_HOST" ]; then
-  for f in index.html sw.js manifest.webmanifest icon-192.png icon-512.png version.json version.txt .htaccess; do
+  for f in index.html wave-bg.js logo.svg sw.js manifest.webmanifest icon-192.png icon-512.png version.json version.txt .htaccess; do
     [ -f "$f" ] || continue
     curl -s --ssl-reqd -T "$f" "ftp://$FTP_HOST/$FTP_ORDNER/$f" -u "$FTP_USER:$FTP_PASS" -o /dev/null -w "$f %{http_code}  "
   done
