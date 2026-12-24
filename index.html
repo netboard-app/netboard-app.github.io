@@ -1046,7 +1046,7 @@ function tabKandidaten(e){
   alle("#filter button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.f===S.filter)); b.onclick=function(){ S.filter=b.dataset.f; zeichneEvent(); }; },box);
   $("importBtn").onclick=function(){ importFenster(e); };
   if($("zumClub")) $("zumClub").onclick=function(ev_){ ev_.preventDefault(); clubOeffnen(e.clubId); };
-  $("sucheBtn").onclick=function(){ sucheFenster(e); };
+  $("sucheBtn").onclick=function(){ personSucheFenster(e); };
   $("personNeu").onclick=function(){ personFormular(null,e); };
   $("ausNetzBtn").onclick=function(){ ausNetzwerk(e); };
   alle("[data-wahl]",function(b){ b.onclick=function(){ statusSetzen(einl(e.id,b.dataset.wahl),"ausgewaehlt"); sichern(); toast("Ausgewählt. Steht jetzt in der Runde."); }; },box);
@@ -2154,6 +2154,103 @@ function auftragBefehl(e,anzahl){
     e.ziel?"Ziel: "+e.ziel:""
   ].filter(Boolean).join("\n");
 }
+/* ---------------- Personensuche im Web ----------------
+   Sucht öffentliche Profil-Treffer über einen Suchdienst, ohne Anmeldung bei LinkedIn. Es wird keine Profilseite
+   ausgelesen, nur Titel, Kurztext und Link aus der Suche. Anderer Anbieter: nur SUCHDIENST tauschen
+   (Ergebnis: [{titel,url,text}]). Bewertung mit KI später: nur trefferPassung tauschen.
+   Der Schlüssel bleibt nur auf diesem Gerät, nie im Code und nie in der Datenbank. */
+var SUCHSCHLUESSEL="netboard_suchschluessel";
+var SUCHDIENST={ name:"Tavily", seite:"https://app.tavily.com",
+  suchen:function(anfrage,key){
+    return fetch("https://api.tavily.com/search",{ method:"POST",
+      headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+key },
+      body:JSON.stringify({ query:anfrage, include_domains:["linkedin.com"], max_results:20, search_depth:"basic" }) })
+    .then(function(a){
+      if(a.status===401||a.status===403) throw new Error("Der Schlüssel für die Suche stimmt nicht.");
+      if(a.status===429||a.status===432||a.status===433) throw new Error("Die Gratis-Suchen sind gerade aufgebraucht. Später noch einmal versuchen.");
+      if(!a.ok) throw new Error("Die Suche antwortet nicht (Fehler "+a.status+").");
+      return a.json();
+    }).then(function(d){ return (d.results||[]).map(function(t){ return { titel:t.title||"", url:t.url||"", text:t.content||"" }; }); });
+  } };
+function beispielTreffer(w){
+  return [["Lena Probe",w.position,"Muster "+w.branche+" GmbH",w.region],["Tim Muster",w.position,"Beispielwerke AG","Köln"],["Nora Fiktiv","Sachbearbeitung","Vorlage KG",w.region]]
+    .map(function(x,i){ return { titel:x[0]+" (Beispiel) - "+x[1]+" - "+x[2]+" | LinkedIn", url:"https://example.com/in/beispiel-"+(i+1), text:"Ausgedachter Treffer aus "+x[3]+"." }; });
+}
+/* Passung 0 bis 100: wie viele der Wünsche stehen im Treffer. Leere Wünsche zählen nicht. */
+function trefferPassung(t,w){
+  var heu=norm(t.titel+" "+t.text), summe=0, da=0, gefunden=[];
+  [["position",40],["branche",35],["region",25]].forEach(function(f){
+    var wunsch=String(w[f[0]]||"").trim(); if(!wunsch) return;
+    summe+=f[1];
+    if(wunsch.split(/[,\/]/).some(function(x){ x=norm(x.trim()); return x && heu.indexOf(x)>=0; })){ da+=f[1]; gefunden.push(wunsch); }
+  });
+  return { wert:summe?Math.round(100*da/summe):0, gefunden:gefunden };
+}
+function trefferPerson(t){
+  var teile=t.titel.replace(/\s*[|·]\s*LinkedIn.*$/i,"").split(/\s+[-–|]\s+/);
+  return { name:(teile[0]||"").trim(), position:(teile[1]||"").trim(), firma:teile.slice(2).join(" ").trim() };
+}
+function profilTreffer(liste_,w){
+  var gesehen={};
+  return liste_.filter(function(t){
+    if(!/^https:\/\/(([a-z]{2,3}\.)?linkedin\.com|example\.com)\/in\//i.test(t.url)) return false;
+    var k=normUrl(t.url); if(gesehen[k]) return false; gesehen[k]=1; return !!trefferPerson(t).name;
+  }).map(function(t){ return { t:t, p:trefferPerson(t), passung:trefferPassung(t,w) }; })
+    .sort(function(a,b){ return b.passung.wert-a.passung.wert; });
+}
+function trefferBekannt(x){
+  var url=normUrl(x.t.url);
+  return D.personen.filter(function(p){
+    return (p.profile||[]).some(function(l){ return normUrl(l.url)===url; }) || (norm(p.name)===norm(x.p.name) && norm(p.firma)===norm(x.p.firma));
+  })[0];
+}
+/* Bekannte Personen werden nur ins Event geholt, ihre Angaben bleiben unverändert. */
+function trefferSpeichern(x,w,e){
+  var p=trefferBekannt(x) || personUebernehmen({ name:x.p.name, position:x.p.position, firma:x.p.firma,
+      gefundenUeber:"Websuche", begruendung:x.passung.gefunden.length?"Im Suchtreffer steht: "+x.passung.gefunden.join(", ")+".":"",
+      profile:[{art:"LinkedIn",url:x.t.url}], quellen:[{text:x.t.titel,url:x.t.url}] },null,"Websuche").p;
+  if(!einl(e.id,p.id)) zurEvent(e.id,p.id,"vorgeschlagen");
+  speicher.sichern(D);
+}
+function personSucheFenster(e){
+  var key=LS.get(SUCHSCHLUESSEL)||"";
+  var feld=function(id,titel,wert,bsp){ return '<div class="field"><label for="'+id+'">'+titel+'</label><input id="'+id+'" value="'+esc(wert)+'" placeholder="'+bsp+'"></div>'; };
+  fenster("Personen suchen",
+    (key?'':'<p class="warnbox" style="margin:0"><b>Nur Beispiele:</b> Die echte Suche ist noch nicht eingerichtet.</p>')+
+    feld("s_branche","Welche Branche?",e.thema||"","z. B. Bau")+
+    feld("s_region","Wo?",(e.region||"").split("Schwerpunkt").pop().trim()||"Ruhrgebiet","z. B. Dortmund")+
+    feld("s_position","Welche Position?",(e.positionen||[])[0]||"Geschäftsführer","z. B. Inhaber")+
+    '<button class="btn primary" id="s_los">Suchen</button>'+
+    '<p class="err" id="s_err" hidden></p>'+
+    '<div class="liste" id="s_treffer"></div>'+
+    '<p class="hint" style="margin:0">Wen du speicherst, den musst du innerhalb eines Monats darüber informieren (Datenschutz).</p>',
+    '<button class="btn ghost" id="s_claude">Wie bisher über Claude</button>');
+  $("s_claude").onclick=function(){ sucheFenster(e); };
+  $("s_los").onclick=function(){
+    var w={ branche:$("s_branche").value.trim(), region:$("s_region").value.trim(), position:$("s_position").value.trim() };
+    var box=$("s_treffer"), err=$("s_err"), knopf=$("s_los");
+    err.hidden=true;
+    if(!w.branche&&!w.position){ err.hidden=false; err.textContent="Bitte Branche oder Position eingeben."; return; }
+    knopf.disabled=true; knopf.textContent="Sucht …"; box.innerHTML="";
+    var lauf=key ? SUCHDIENST.suchen([w.position,w.branche,w.region,"LinkedIn Profil"].filter(Boolean).join(" "),key) : Promise.resolve(beispielTreffer(w));
+    lauf.then(function(roh){
+      var l=profilTreffer(roh,w);
+      box.innerHTML=l.length?l.map(function(x,i){
+        var da=trefferBekannt(x), drin=da&&einl(e.id,da.id);
+        return '<div class="kand"><div class="kand-kopf"><div class="wer"><b>'+esc(x.p.name)+'</b><small>'+esc([x.p.position,x.p.firma].filter(Boolean).join(" · ")||"Position unbekannt")+'</small></div>'+
+          '<div class="gesamt">'+x.passung.wert+'<small>Passung</small></div></div>'+
+          '<p class="warum">'+esc(x.t.text.slice(0,160))+'</p>'+
+          '<div class="knopfreihe"><button class="btn primary klein" data-treffer="'+i+'"'+(drin?' disabled':'')+'>'+(drin?'Gespeichert':'Speichern')+'</button>'+
+          '<a class="btn klein gross" href="'+esc(linkUrl(x.t.url))+'" target="_blank" rel="noopener">Profil ansehen</a></div></div>';
+      }).join(""):'<p class="hint">Nichts gefunden. Versuche eine andere Stadt oder Position.</p>';
+      alle("[data-treffer]",function(b){ b.onclick=function(){
+        trefferSpeichern(l[+b.dataset.treffer],w,e); b.disabled=true; b.textContent="Gespeichert";
+        S.filter="vorschlaege"; if(!NACHHOLEN) zeichnen(); toast("Als Vorschlag gespeichert.");
+      }; },box);
+    }).catch(function(x){ err.hidden=false; err.textContent=x instanceof TypeError?"Die Suche ist nicht erreichbar. Internet und Schlüssel prüfen.":x.message; })
+      .then(function(){ knopf.disabled=false; knopf.textContent="Suchen"; });
+  };
+}
 function sucheFenster(e){
     fenster("Kandidaten finden",
       '<p style="margin:0">Die Suche läuft gerade über Claude im Chat:</p>'+
@@ -2746,6 +2843,7 @@ function einstellungen(){
       '<p class="hint" style="margin:6px 0 0" id="gSumme">Summe: '+summe+' %'+(summe!==100?' · muss nicht 100 sein, die App rechnet anteilig':'')+'</p>'+
       '<div class="knopfreihe" style="margin-top:8px"><button class="btn klein" id="gSpeichern">Gewichte übernehmen</button><button class="btn ghost klein" id="gStandard">Standard</button></div></div>'+
     '<hr class="sep">'+
+    (istAdmin()?'<div><div class="sec-label" style="margin-top:0">Personensuche</div><p class="hint" style="margin:0 0 8px">Schlüssel von '+SUCHDIENST.name+'. Er bleibt nur auf diesem Gerät.</p><div class="field"><input id="suchKey" type="password" autocomplete="off" aria-label="Schlüssel für die Personensuche" value="'+esc(LS.get(SUCHSCHLUESSEL)||"")+'"></div><button class="btn klein" type="button" id="suchKeyBtn">Schlüssel speichern</button></div><hr class="sep">':'')+
     '<div><div class="sec-label" style="margin-top:0">Erklärungen</div>'+
       '<div class="modus" id="hilfeBar"><button data-h="an">An</button><button data-h="aus">Aus</button></div></div>'+
     '<hr class="sep">'+
@@ -2772,6 +2870,7 @@ function einstellungen(){
     alle("#hilfeBar button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.h===hilfe())); b.onclick=function(){ LS.set("netboard_hilfe",b.dataset.h); hilfeAnwenden(); knoepfe(); }; });
   }
   knoepfe();
+  if($("suchKeyBtn")) $("suchKeyBtn").onclick=function(){ LS.set(SUCHSCHLUESSEL,$("suchKey").value.trim()); toast("Schlüssel gespeichert."); };
   $("fassungBtn2").onclick=function(){ fassungPruefen(true); };
   $("gSpeichern").onclick=function(){ TEILE.forEach(function(t){ D.gewichte[t.k]=Math.max(0,Number($("g_"+t.k).value)||0); }); sichern(); einstellungen(); toast("Gewichte übernommen."); };
   $("gStandard").onclick=function(){ D.gewichte=JSON.parse(JSON.stringify(GEWICHTE_STANDARD)); sichern(); einstellungen(); };
