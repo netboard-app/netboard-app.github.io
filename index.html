@@ -2272,7 +2272,10 @@ function startKriterien(e){
   return [{titel:"Position",wert:(e.positionen||[]).join(", ")||"Geschäftsführer, Inhaber"},{titel:"Wohnt in",wert:region},{titel:"Branche",wert:e.thema||""}];
 }
 function personSucheFenster(e){
+  /* Nur passende Schlüssel verwenden, damit nie ein fremder an einen Dienst geht. */
   var key=LS.get(SUCHSCHLUESSEL)||"", kiKey=LS.get(KISCHLUESSEL)||"";
+  if(key.indexOf("tvly-")!==0) key="";
+  if(kiKey.indexOf("sk-ant-")!==0) kiKey="";
   var krit=(e.kriterien&&e.kriterien.length?e.kriterien:startKriterien(e)).map(function(k){ return {titel:k.titel,wert:k.wert}; });
   var treffer=[], verbraucht=0, kiZahl=0, beschaeftigt=false;
   fenster("Personen suchen",
@@ -2975,7 +2978,7 @@ function einstellungen(){
       '<p class="hint" style="margin:6px 0 0" id="gSumme">Summe: '+summe+' %'+(summe!==100?' · muss nicht 100 sein, die App rechnet anteilig':'')+'</p>'+
       '<div class="knopfreihe" style="margin-top:8px"><button class="btn klein" id="gSpeichern">Gewichte übernehmen</button><button class="btn ghost klein" id="gStandard">Standard</button></div></div>'+
     '<hr class="sep">'+
-    (istAdmin()?'<div><div class="sec-label" style="margin-top:0">Personensuche</div><p class="hint" style="margin:0 0 8px">Schlüssel von '+SUCHDIENST.name+'. Er bleibt nur auf diesem Gerät.</p><div class="field"><input id="suchKey" type="password" autocomplete="off" aria-label="Schlüssel für die Personensuche" value="'+esc(LS.get(SUCHSCHLUESSEL)||"")+'"></div><button class="btn klein" type="button" id="suchKeyBtn">Schlüssel speichern</button><p class="hint" style="margin:14px 0 8px">Schlüssel für die KI (Claude). Er bleibt nur auf diesem Gerät. Ohne ihn zählt der Wortvergleich.</p><div class="field"><input id="kiKey" type="password" autocomplete="off" aria-label="Schlüssel für die KI" value="'+esc(LS.get(KISCHLUESSEL)||"")+'"></div><button class="btn klein" type="button" id="kiKeyBtn">KI-Schlüssel speichern</button></div><hr class="sep">':'')+
+    (istAdmin()?'<div><div class="sec-label" style="margin-top:0">Personensuche</div><p class="hint" style="margin:0 0 8px">Schlüssel von '+SUCHDIENST.name+'. Er bleibt nur auf diesem Gerät.</p><div class="field"><input id="suchKey" type="password" autocomplete="new-password" aria-label="Schlüssel für die Personensuche" value="'+esc(LS.get(SUCHSCHLUESSEL)||"")+'"></div><button class="btn klein" type="button" id="suchKeyBtn">Schlüssel speichern</button><p class="hint" style="margin:14px 0 8px">Schlüssel für die KI (Claude). Er bleibt nur auf diesem Gerät. Ohne ihn zählt der Wortvergleich.</p><div class="field"><input id="kiKey" type="password" autocomplete="new-password" aria-label="Schlüssel für die KI" value="'+esc(LS.get(KISCHLUESSEL)||"")+'"></div><button class="btn klein" type="button" id="kiKeyBtn">KI-Schlüssel speichern</button></div><hr class="sep">':'')+
     '<div><div class="sec-label" style="margin-top:0">Erklärungen</div>'+
       '<div class="modus" id="hilfeBar"><button data-h="an">An</button><button data-h="aus">Aus</button></div></div>'+
     '<hr class="sep">'+
@@ -3002,8 +3005,13 @@ function einstellungen(){
     alle("#hilfeBar button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.h===hilfe())); b.onclick=function(){ LS.set("netboard_hilfe",b.dataset.h); hilfeAnwenden(); knoepfe(); }; });
   }
   knoepfe();
-  if($("kiKeyBtn")) $("kiKeyBtn").onclick=function(){ LS.set(KISCHLUESSEL,$("kiKey").value.trim()); toast("Schlüssel gespeichert."); };
-  if($("suchKeyBtn")) $("suchKeyBtn").onclick=function(){ LS.set(SUCHSCHLUESSEL,$("suchKey").value.trim()); toast("Schlüssel gespeichert."); };
+  function schluesselSpeichern(feld,name,anfang,dienst){
+    var v=$(feld).value.trim();
+    if(v && v.indexOf(anfang)!==0){ toast("Das ist kein Schlüssel von "+dienst+". Er beginnt mit "+anfang); return; }
+    LS.set(name,v); toast(v?"Schlüssel gespeichert.":"Schlüssel entfernt.");
+  }
+  if($("kiKeyBtn")) $("kiKeyBtn").onclick=function(){ schluesselSpeichern("kiKey",KISCHLUESSEL,"sk-ant-","Claude"); };
+  if($("suchKeyBtn")) $("suchKeyBtn").onclick=function(){ schluesselSpeichern("suchKey",SUCHSCHLUESSEL,"tvly-",SUCHDIENST.name); };
   $("fassungBtn2").onclick=function(){ fassungPruefen(true); };
   $("gSpeichern").onclick=function(){ TEILE.forEach(function(t){ D.gewichte[t.k]=Math.max(0,Number($("g_"+t.k).value)||0); }); sichern(); einstellungen(); toast("Gewichte übernommen."); };
   $("gStandard").onclick=function(){ D.gewichte=JSON.parse(JSON.stringify(GEWICHTE_STANDARD)); sichern(); einstellungen(); };
