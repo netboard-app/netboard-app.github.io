@@ -80,7 +80,8 @@ main{max-width:940px;margin:0 auto;padding:calc(var(--kopf-h) + 18px) 16px calc(
 main:has(#sicht-start:not([hidden])) .neu-zeile{display:grid}
 .hallo h2{font-size:24px}
 .hallo p{margin:4px 0 16px;color:var(--ink-2)}
-.sec-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);font-weight:600;margin:22px 0 8px}
+.sec-label{font-family:var(--font-display);font-size:17px;color:var(--ink);font-weight:700;margin:22px 0 8px}
+main .sec-label{font-size:21px;margin:30px 0 12px}
 .liste{display:flex;flex-direction:column;gap:8px}
 .karte,.kand,.zeile-gast,.fs-filter,.kw,.mail-wahl,.check{
   border:1px solid var(--glas-kante);border-radius:var(--radius);background:var(--glas-bg),rgba(7,9,15,.78);box-shadow:var(--glas-licht),var(--glas-schatten)}
@@ -105,6 +106,16 @@ main:has(#sicht-start:not([hidden])) .neu-zeile{display:grid}
 .btn.danger{color:var(--bad);border-color:var(--bad-voll)}
 .btn.klein{min-height:44px;padding:8px 15px;font-size:14px}
 .knopfreihe{display:flex;gap:8px;flex-wrap:wrap}
+details.mehr[open]{flex-basis:100%}
+details.mehr>summary{list-style:none;display:inline-flex;align-items:center}
+details.mehr>summary::-webkit-details-marker{display:none}
+/* Handy: Zeitangabe rutscht unter den Namen, damit die Karte breit bleibt */
+@media (max-width:640px){
+.karte:has(>.avatar){flex-wrap:wrap;row-gap:4px}
+.karte>.avatar+span{flex:1 1 calc(100% - 44px);min-width:0}
+.karte>.avatar~.rechts{margin-left:44px;text-align:left}
+.karte>.avatar~.rechts br{display:none}
+}
 .heute-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .heute-kopf .btn{text-transform:none;letter-spacing:0}
 .anruf-wege{display:flex;flex-direction:column;gap:8px}
@@ -909,8 +920,8 @@ function zeichneStart(){
 function zeichneEvent(){
   var e=ev(S.eventId), box=$("sicht-event");
   var k=kapazitaet(e);
-  var h='<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px">'+
-      '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:22px">'+esc(e.name)+'</h2>'+eventInfo(e)+
+  var h='<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin-bottom:12px">'+
+      '<div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:22px">'+esc(e.name)+'</h2>'+eventInfo(e)+
       '<p class="hint" style="margin:0">'+k.zu+' von '+esc(e.plaetze||0)+' zugesagt</p></div>'+
       '<button class="btn klein" id="evBearb">Bearbeiten</button></div>'+
     '<div class="modus" id="tabs" style="margin-bottom:14px">'+
@@ -1013,9 +1024,10 @@ function tabKandidaten(e){
     .filter(Boolean).sort(function(a,b){ return (b.g===null?-1:b.g)-(a.g===null?-1:a.g); });
   var h='<div class="knopfreihe" style="margin-bottom:12px">'+
       '<button class="btn primary" id="sucheBtn">Kandidaten finden</button>'+
+      '<details class="mehr"><summary class="btn">Person hinzufügen</summary><div class="knopfreihe" style="margin-top:8px">'+
       '<button class="btn" id="personNeu">+ Person von Hand</button>'+
       '<button class="btn" id="importBtn">Datei importieren</button>'+
-      '<button class="btn" id="ausNetzBtn">Aus dem Netzwerk</button></div>'+
+      '<button class="btn" id="ausNetzBtn">Aus dem Netzwerk</button></div></details></div>'+
     (e.clubId&&club(e.clubId)?'<p class="infobox" style="margin:0 0 12px">Club: <b>'+esc(club(e.clubId).name)+'</b>. Die Ansprechpartner seiner Firmen stehen als Vorschläge hier. <a href="#" id="zumClub">Club ansehen</a></p>':'')+
     '<p class="hint erkl" style="margin:0 0 12px">Claude sucht im Netz nach passenden Personen. Thema, Beruf, Netzwerk und Region kommen aus der Suche, jeweils mit Quelle. „Passt zur Runde“ und „Zusagen“ rechnet die App selbst.</p>'+
     '<div class="modus" id="filter" style="margin-bottom:12px">'+
@@ -2286,8 +2298,8 @@ function zeichneClubs(){
     var cs=D.clubs.slice().sort(function(a,b){ var x=naechstesSpiel(a), y=naechstesSpiel(b); if(x&&y) return x.datum<y.datum?-1:1; if(x||y) return x?-1:1; return a.name.localeCompare(b.name,"de"); });
     h+= cs.length ? '<div class="liste">'+cs.map(function(c){
         var sp=naechstesSpiel(c);
-        return '<button class="karte" data-club="'+esc(c.id)+'"><span style="min-width:0"><b>'+esc(c.name)+'</b><small>'+esc([c.liga||c.land, sp?"nächstes Spiel "+spielText(sp):""].filter(Boolean).join(" · "))+'</small></span>'+
-          '<span class="rechts">'+firmenVon(c.id).length+'<br><small>Firmen</small></span></button>';
+        return '<button class="karte" data-club="'+esc(c.id)+'"><span style="min-width:0"><b>'+esc(c.name)+'</b><small>'+esc([c.liga||c.land, sp?"nächstes Spiel "+spielText(sp.wettbewerb===c.liga?{datum:sp.datum,heim:sp.heim}:sp):""].filter(Boolean).join(" · "))+'</small></span>'+
+          '<span class="rechts" style="white-space:nowrap">'+plural(firmenVon(c.id).length,"Firma","Firmen")+'</span></button>';
       }).join("")+'</div>'
       : '<div class="leer">Noch keine Clubs. Recherche-Auftrag kopieren, in Claude einfügen und die Datei hier importieren.</div>';
     box.innerHTML=h;
