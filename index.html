@@ -2155,16 +2155,23 @@ function auftragBefehl(e,anzahl){
   ].filter(Boolean).join("\n");
 }
 /* ---------------- Personensuche im Web ----------------
-   Sucht öffentliche Profil-Treffer über einen Suchdienst, ohne Anmeldung bei LinkedIn. Es wird keine Profilseite
-   ausgelesen, nur Titel, Kurztext und Link aus der Suche. Anderer Anbieter: nur SUCHDIENST tauschen
-   (Ergebnis: [{titel,url,text}]). Bewertung mit KI später: nur trefferPassung tauschen.
+   Sucht öffentliche Treffer über einen Suchdienst, ohne Anmeldung bei LinkedIn, Instagram oder Facebook.
+   Keine Profilseite wird ausgelesen, nur Titel, Kurztext und Link aus der Suche.
+   Stufen: Kriterien der Reihe nach, beim ersten fehlenden ist Schluss. Erst wenn alle passen, wird nach
+   E-Mail und Telefon gesucht. Anderer Anbieter: nur SUCHDIENST tauschen. Prüfung mit KI später: nur belegFuer tauschen.
    Der Schlüssel bleibt nur auf diesem Gerät, nie im Code und nie in der Datenbank. */
 var SUCHSCHLUESSEL="netboard_suchschluessel";
+var QUELLEN={
+  linkedin:{ art:"LinkedIn", domain:"linkedin.com", profil:/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/[^\/?#]+/i },
+  instagram:{ art:"Instagram", domain:"instagram.com", profil:/^https:\/\/(www\.)?instagram\.com\/(?!p\/|reel\/|reels\/|explore\/|stories\/|tv\/)[\w.]+\/?($|\?)/i },
+  facebook:{ art:"Facebook", domain:"facebook.com", profil:/^https:\/\/([a-z-]+\.)?facebook\.com\/(people\/[^\/?#]+\/\d+|(?!groups|events|watch|marketplace|share|story|photo|posts|pages|public|login|reel)[\w.\-]+)\/?($|\?)/i }
+};
 var SUCHDIENST={ name:"Tavily", seite:"https://app.tavily.com",
-  suchen:function(anfrage,key){
+  suchen:function(anfrage,domains,key){
+    var body={ query:anfrage, max_results:10, search_depth:"basic" };
+    if(domains) body.include_domains=domains;
     return fetch("https://api.tavily.com/search",{ method:"POST",
-      headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+key },
-      body:JSON.stringify({ query:anfrage, include_domains:["linkedin.com"], max_results:20, search_depth:"basic" }) })
+      headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+key }, body:JSON.stringify(body) })
     .then(function(a){
       if(a.status===401||a.status===403) throw new Error("Der Schlüssel für die Suche stimmt nicht.");
       if(a.status===429||a.status===432||a.status===433) throw new Error("Die Gratis-Suchen sind gerade aufgebraucht. Später noch einmal versuchen.");
@@ -2172,83 +2179,171 @@ var SUCHDIENST={ name:"Tavily", seite:"https://app.tavily.com",
       return a.json();
     }).then(function(d){ return (d.results||[]).map(function(t){ return { titel:t.title||"", url:t.url||"", text:t.content||"" }; }); });
   } };
-function beispielTreffer(w){
-  return [["Lena Probe",w.position,"Muster "+w.branche+" GmbH",w.region],["Tim Muster",w.position,"Beispielwerke AG","Köln"],["Nora Fiktiv","Sachbearbeitung","Vorlage KG",w.region]]
-    .map(function(x,i){ return { titel:x[0]+" (Beispiel) - "+x[1]+" - "+x[2]+" | LinkedIn", url:"https://example.com/in/beispiel-"+(i+1), text:"Ausgedachter Treffer aus "+x[3]+"." }; });
-}
-/* Passung 0 bis 100: wie viele der Wünsche stehen im Treffer. Leere Wünsche zählen nicht. */
-function trefferPassung(t,w){
-  var heu=norm(t.titel+" "+t.text), summe=0, da=0, gefunden=[];
-  [["position",40],["branche",35],["region",25]].forEach(function(f){
-    var wunsch=String(w[f[0]]||"").trim(); if(!wunsch) return;
-    summe+=f[1];
-    if(wunsch.split(/[,\/]/).some(function(x){ x=norm(x.trim()); return x && heu.indexOf(x)>=0; })){ da+=f[1]; gefunden.push(wunsch); }
+/* Ausgedachte Treffer ohne Schlüssel: eine Person passt ganz, zwei scheitern an verschiedenen Stufen */
+function beispielSuche(anfrage,domains,krit){
+  var werte=krit.map(function(k){ return alternativen(k.wert)[0]; });
+  if(!domains) return [{ titel:"Kontakt (Beispiel)", url:"https://example.com/impressum", text:"Lena Probe (Beispiel), Telefon 0231 000000, E-Mail lena.probe@beispiel.example" }];
+  if(anfrage.charAt(0)==='"') return [];
+  var d=domains[0];
+  return [["Lena Probe",werte.length],["Tim Muster",Math.max(werte.length-1,0)],["Nora Fiktiv",0]].map(function(x){
+    return { titel:x[0]+" (Beispiel) - Muster GmbH | "+d, url:"https://example.com/"+d+"/"+norm(x[0]).replace(/ /g,"-"), text:"Ausgedachter Treffer. "+werte.slice(0,x[1]).join(", ") };
   });
-  return { wert:summe?Math.round(100*da/summe):0, gefunden:gefunden };
 }
-function trefferPerson(t){
-  var teile=t.titel.replace(/\s*[|·]\s*LinkedIn.*$/i,"").split(/\s+[-–|]\s+/);
-  return { name:(teile[0]||"").trim(), position:(teile[1]||"").trim(), firma:teile.slice(2).join(" ").trim() };
+function alternativen(w){ return String(w||"").split(/[,\/]/).map(function(x){ return x.trim(); }).filter(Boolean); }
+/* Steht das Kriterium in einem Treffer, der den Namen der Person nennt? */
+function belegFuer(treffer,name,wert){
+  var n=norm(name.replace(" (Beispiel)","")), alt=alternativen(wert).map(norm);
+  return treffer.filter(function(t){
+    var h=norm(t.titel+" "+t.text);
+    return h.indexOf(n)>=0 && alt.some(function(a){ return h.indexOf(a)>=0; });
+  })[0]||null;
 }
-function profilTreffer(liste_,w){
-  var gesehen={};
-  return liste_.filter(function(t){
-    if(!/^https:\/\/(([a-z]{2,3}\.)?linkedin\.com|example\.com)\/in\//i.test(t.url)) return false;
-    var k=normUrl(t.url); if(gesehen[k]) return false; gesehen[k]=1; return !!trefferPerson(t).name;
-  }).map(function(t){ return { t:t, p:trefferPerson(t), passung:trefferPassung(t,w) }; })
-    .sort(function(a,b){ return b.passung.wert-a.passung.wert; });
+function trefferPerson(t,quelle){
+  var titel=t.titel.replace(/\s*[|•·]\s*(LinkedIn|Instagram|Facebook|linkedin\.com|instagram\.com|facebook\.com).*$/i,"").replace(/\s*\(@[^)]*\).*$/,"");
+  var teile=titel.split(/\s+[-–|]\s+/);
+  return { name:(teile[0]||"").trim(), position:quelle==="linkedin"?(teile[1]||"").trim():"", firma:(quelle==="linkedin"?teile.slice(2):teile.slice(1)).join(" ").trim() };
+}
+function profilTreffer(liste_,quelle){
+  return liste_.filter(function(t){ return QUELLEN[quelle].profil.test(t.url) || /^https:\/\/example\.com\//.test(t.url); })
+    .map(function(t){ return { t:t, quelle:quelle, p:trefferPerson(t,quelle), stufen:[], kontakte:[], fertig:false }; })
+    .filter(function(x){ return !!x.p.name; });
+}
+function kontaktAus(treffer,x){
+  var n=norm(x.p.name.replace(" (Beispiel)","")), f=norm(x.p.firma), out=[];
+  treffer.forEach(function(t){
+    var h=norm(t.titel+" "+t.text);
+    if(h.indexOf(n)<0 && !(f && h.indexOf(f)>=0)) return;
+    var m=t.text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i), tel=t.text.match(/(?:Tel(?:efon|\.)?|Fon|Phone|Mobil)[\s.:]*((?:\+49|0)[\d\s\/()-]{6,}\d)/i);
+    if(m && !out.some(function(k){ return k.art==="E-Mail"; })) out.push({art:"E-Mail",wert:m[0],typ:"bitte prüfen",quelle:t.url});
+    if(tel && !out.some(function(k){ return k.art==="Telefon"; })) out.push({art:"Telefon",wert:tel[1].trim(),typ:"bitte prüfen",quelle:t.url});
+  });
+  return out;
 }
 function trefferBekannt(x){
   var url=normUrl(x.t.url);
   return D.personen.filter(function(p){
-    return (p.profile||[]).some(function(l){ return normUrl(l.url)===url; }) || (norm(p.name)===norm(x.p.name) && norm(p.firma)===norm(x.p.firma));
+    return (p.profile||[]).some(function(l){ return normUrl(l.url)===url; }) || (!!x.p.firma && norm(p.name)===norm(x.p.name) && norm(p.firma)===norm(x.p.firma));
   })[0];
 }
 /* Bekannte Personen werden nur ins Event geholt, ihre Angaben bleiben unverändert. */
-function trefferSpeichern(x,w,e){
-  var p=trefferBekannt(x) || personUebernehmen({ name:x.p.name, position:x.p.position, firma:x.p.firma,
-      gefundenUeber:"Websuche", begruendung:x.passung.gefunden.length?"Im Suchtreffer steht: "+x.passung.gefunden.join(", ")+".":"",
-      profile:[{art:"LinkedIn",url:x.t.url}], quellen:[{text:x.t.titel,url:x.t.url}] },null,"Websuche").p;
+function trefferSpeichern(x,e){
+  var ok=x.stufen.filter(function(s){ return s.ok; });
+  var p=trefferBekannt(x) || personUebernehmen({ name:x.p.name, position:x.p.position, firma:x.p.firma, gefundenUeber:"Websuche",
+      begruendung:ok.length?"Belegt: "+ok.map(function(s){ return s.titel+" "+s.wert; }).join(", ")+".":"",
+      profile:[{art:QUELLEN[x.quelle].art,url:x.t.url}], kontaktwege:x.kontakte,
+      quellen:[{text:x.t.titel,url:x.t.url}].concat(ok.filter(function(s){ return s.url!==x.t.url; }).map(function(s){ return {text:s.titel+" "+s.wert,url:s.url}; })) },null,"Websuche").p;
   if(!einl(e.id,p.id)) zurEvent(e.id,p.id,"vorgeschlagen");
   speicher.sichern(D);
 }
+function startKriterien(e){
+  var region=(e.region||"").split("Schwerpunkt").pop().trim()||"Ruhrgebiet";
+  if(norm(region)==="ruhrgebiet") region="Ruhrgebiet, Dortmund, Essen, Bochum, Duisburg";
+  return [{titel:"Position",wert:(e.positionen||[]).join(", ")||"Geschäftsführer, Inhaber"},{titel:"Wohnt in",wert:region},{titel:"Branche",wert:e.thema||""}];
+}
 function personSucheFenster(e){
   var key=LS.get(SUCHSCHLUESSEL)||"";
-  var feld=function(id,titel,wert,bsp){ return '<div class="field"><label for="'+id+'">'+titel+'</label><input id="'+id+'" value="'+esc(wert)+'" placeholder="'+bsp+'"></div>'; };
+  var krit=(e.kriterien&&e.kriterien.length?e.kriterien:startKriterien(e)).map(function(k){ return {titel:k.titel,wert:k.wert}; });
+  var treffer=[], verbraucht=0, beschaeftigt=false;
   fenster("Personen suchen",
     (key?'':'<p class="warnbox" style="margin:0"><b>Nur Beispiele:</b> Die echte Suche ist noch nicht eingerichtet.</p>')+
-    feld("s_branche","Welche Branche?",e.thema||"","z. B. Bau")+
-    feld("s_region","Wo?",(e.region||"").split("Schwerpunkt").pop().trim()||"Ruhrgebiet","z. B. Dortmund")+
-    feld("s_position","Welche Position?",(e.positionen||[])[0]||"Geschäftsführer","z. B. Inhaber")+
+    '<div class="sec-label" style="margin:0">Was muss passen?</div>'+
+    '<p class="hint" style="margin:0">Von oben nach unten geprüft. Mehrere Möglichkeiten mit Komma trennen.</p>'+
+    '<div id="s_krit" style="display:flex;flex-direction:column;gap:12px"></div>'+
+    '<button class="btn klein" id="s_neu" style="align-self:flex-start">+ Kriterium</button>'+
+    '<div class="sec-label" style="margin:0">Wo suchen?</div>'+
+    '<div class="knopfreihe">'+Object.keys(QUELLEN).map(function(q){ return '<label class="btn klein" style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-quelle="'+q+'" checked style="width:auto">'+QUELLEN[q].art+'</label>'; }).join("")+'</div>'+
     '<button class="btn primary" id="s_los">Suchen</button>'+
     '<p class="err" id="s_err" hidden></p>'+
+    '<p class="hint" id="s_zahl" style="margin:0"></p>'+
+    '<button class="btn" id="s_alle" hidden>Alle prüfen</button>'+
     '<div class="liste" id="s_treffer"></div>'+
-    '<p class="hint" style="margin:0">Wen du speicherst, den musst du innerhalb eines Monats darüber informieren (Datenschutz).</p>',
+    '<p class="hint" style="margin:0">Wen du speicherst, den musst du innerhalb eines Monats darüber informieren (Datenschutz). Werbung per E-Mail nur mit Einwilligung.</p>',
     '<button class="btn ghost" id="s_claude">Wie bisher über Claude</button>');
-  $("s_claude").onclick=function(){ sucheFenster(e); };
-  $("s_los").onclick=function(){
-    var w={ branche:$("s_branche").value.trim(), region:$("s_region").value.trim(), position:$("s_position").value.trim() };
-    var box=$("s_treffer"), err=$("s_err"), knopf=$("s_los");
-    err.hidden=true;
-    if(!w.branche&&!w.position){ err.hidden=false; err.textContent="Bitte Branche oder Position eingeben."; return; }
-    knopf.disabled=true; knopf.textContent="Sucht …"; box.innerHTML="";
-    var lauf=key ? SUCHDIENST.suchen([w.position,w.branche,w.region,"LinkedIn Profil"].filter(Boolean).join(" "),key) : Promise.resolve(beispielTreffer(w));
-    lauf.then(function(roh){
-      var l=profilTreffer(roh,w);
-      box.innerHTML=l.length?l.map(function(x,i){
-        var da=trefferBekannt(x), drin=da&&einl(e.id,da.id);
-        return '<div class="kand"><div class="kand-kopf"><div class="wer"><b>'+esc(x.p.name)+'</b><small>'+esc([x.p.position,x.p.firma].filter(Boolean).join(" · ")||"Position unbekannt")+'</small></div>'+
-          '<div class="gesamt">'+x.passung.wert+'<small>Passung</small></div></div>'+
-          '<p class="warum">'+esc(x.t.text.slice(0,160))+'</p>'+
-          '<div class="knopfreihe"><button class="btn primary klein" data-treffer="'+i+'"'+(drin?' disabled':'')+'>'+(drin?'Gespeichert':'Speichern')+'</button>'+
+  var box=$("s_treffer"), err=$("s_err");
+  function zeile(k,i){
+    return '<div class="field"><div style="display:flex;gap:8px;align-items:center"><input data-kt="'+i+'" value="'+esc(k.titel)+'" aria-label="Name des Kriteriums" style="flex:1;min-width:0;font-weight:700">'+
+      '<button class="btn ghost klein" data-weg="'+i+'" aria-label="Kriterium entfernen">✕</button></div>'+
+      '<input data-kw="'+i+'" value="'+esc(k.wert)+'" aria-label="'+esc(k.titel)+'" placeholder="z. B. Dortmund"></div>';
+  }
+  function kritLesen(){ alle("[data-kt]",function(f){ krit[+f.dataset.kt].titel=f.value.trim(); },$("s_krit")); alle("[data-kw]",function(f){ krit[+f.dataset.kw].wert=f.value.trim(); },$("s_krit")); }
+  function kritZeichnen(){
+    $("s_krit").innerHTML=krit.map(zeile).join("");
+    alle("[data-weg]",function(b){ b.onclick=function(){ kritLesen(); krit.splice(+b.dataset.weg,1); kritZeichnen(); }; },$("s_krit"));
+  }
+  function suche(anfrage,domains){
+    if(!key) return Promise.resolve(beispielSuche(anfrage,domains,treffer.krit));
+    verbraucht++; zahl();
+    return SUCHDIENST.suchen(anfrage,domains,key);
+  }
+  function zahl(){ $("s_zahl").textContent=(treffer.length?plural(treffer.length,"Treffer","Treffer")+". ":"")+(key?"Verbrauchte Suchen: "+verbraucht:""); }
+  function fehler(x){ err.hidden=false; err.textContent=x instanceof TypeError?"Die Suche ist nicht erreichbar. Internet und Schlüssel prüfen.":x.message; }
+  function sperren(an){ beschaeftigt=an; alle("#s_los,#s_alle,[data-pruefen]",function(b){ b.disabled=an; }); }
+  function zeichne(){
+    box.innerHTML=treffer.map(function(x,i){
+      var da=trefferBekannt(x), drin=da&&einl(e.id,da.id), passt=x.fertig&&x.stufen.every(function(s){ return s.ok; });
+      return '<div class="kand"><div class="kand-kopf"><div class="wer"><b>'+esc(x.p.name)+'</b><small>'+esc([QUELLEN[x.quelle].art,x.p.position,x.p.firma].filter(Boolean).join(" · "))+'</small></div></div>'+
+        '<p class="warum">'+esc(x.t.text.slice(0,220))+'</p>'+
+        (x.stufen.length?'<div class="tags">'+x.stufen.map(function(s){ var u=linkUrl(s.url);
+          return s.ok?'<a class="chip ok" href="'+esc(u)+'" target="_blank" rel="noopener">✓ '+esc(s.titel)+'</a>':'<span class="chip bad">✗ '+esc(s.titel)+' nicht gefunden</span>'; }).join("")+'</div>':'')+
+        (passt?(x.kontakte.length?'<div>'+x.kontakte.map(kwZeile).join("")+'</div>':'<p class="hint" style="margin:0">Keine öffentliche E-Mail oder Nummer gefunden.</p>'):'')+
+        '<div class="knopfreihe">'+
+          (x.fertig?'':'<button class="btn primary klein" data-pruefen="'+i+'">Prüfen</button>')+
+          '<button class="btn klein'+(passt?' primary':'')+'" data-treffer="'+i+'"'+(drin?' disabled':'')+'>'+(drin?'Gespeichert':'Speichern')+'</button>'+
           '<a class="btn klein gross" href="'+esc(linkUrl(x.t.url))+'" target="_blank" rel="noopener">Profil ansehen</a></div></div>';
-      }).join(""):'<p class="hint">Nichts gefunden. Versuche eine andere Stadt oder Position.</p>';
-      alle("[data-treffer]",function(b){ b.onclick=function(){
-        trefferSpeichern(l[+b.dataset.treffer],w,e); b.disabled=true; b.textContent="Gespeichert";
-        S.filter="vorschlaege"; if(!NACHHOLEN) zeichnen(); toast("Als Vorschlag gespeichert.");
-      }; },box);
-    }).catch(function(x){ err.hidden=false; err.textContent=x instanceof TypeError?"Die Suche ist nicht erreichbar. Internet und Schlüssel prüfen.":x.message; })
-      .then(function(){ knopf.disabled=false; knopf.textContent="Suchen"; });
+    }).join("");
+    alle("[data-treffer]",function(b){ b.onclick=function(){
+      trefferSpeichern(treffer[+b.dataset.treffer],e); zeichne(); S.filter="vorschlaege"; if(!NACHHOLEN) zeichnen(); toast("Als Vorschlag gespeichert.");
+    }; },box);
+    alle("[data-pruefen]",function(b){ b.onclick=function(){ laufen([treffer[+b.dataset.pruefen]]); }; },box);
+    if(beschaeftigt) sperren(true);
+    $("s_alle").hidden=!treffer.some(function(x){ return !x.fertig; });
+  }
+  /* Eine Person prüfen: Kriterium für Kriterium, erst im Treffer, sonst eine gezielte Suche. */
+  function pruefe(x){
+    var liste_=treffer.krit, n=0;
+    x.stufen=[]; x.kontakte=[];
+    function weiter(){
+      if(!box.isConnected) return Promise.resolve();
+      var k=liste_[n++];
+      if(!k){
+        return suche('"'+x.p.name+'" '+x.p.firma+" Kontakt E-Mail Telefon Impressum",null).then(function(r){ x.kontakte=kontaktAus(r,x); x.fertig=true; });
+      }
+      var da=belegFuer([x.t],x.p.name,k.wert);
+      var lauf=da?Promise.resolve(da):suche('"'+x.p.name+'" '+x.p.firma+" "+alternativen(k.wert)[0],null).then(function(r){
+        return belegFuer(key?r:[],x.p.name,k.wert); });
+      return lauf.then(function(b){
+        x.stufen.push({titel:k.titel,wert:k.wert,ok:!!b,url:b?b.url:""});
+        if(!b){ x.fertig=true; return; }
+        return weiter();
+      });
+    }
+    return weiter();
+  }
+  function laufen(liste_){
+    if(beschaeftigt) return;
+    err.hidden=true; sperren(true);
+    liste_.reduce(function(vor,x){ return vor.then(function(){ return x.fertig||!box.isConnected?null:pruefe(x).then(zeichne); }); },Promise.resolve())
+      .catch(fehler).then(function(){ sperren(false); if(box.isConnected) zeichne(); });
+  }
+  kritZeichnen();
+  $("s_neu").onclick=function(){ kritLesen(); krit.push({titel:"Neues Kriterium",wert:""}); kritZeichnen(); };
+  $("s_claude").onclick=function(){ sucheFenster(e); };
+  $("s_alle").onclick=function(){ laufen(treffer); };
+  $("s_los").onclick=function(){
+    kritLesen();
+    var voll=krit.filter(function(k){ return alternativen(k.wert).length; });
+    var quellen=[]; alle("[data-quelle]",function(c){ if(c.checked) quellen.push(c.dataset.quelle); });
+    err.hidden=true;
+    if(!voll.length||!quellen.length){ fehler(new Error(voll.length?"Bitte mindestens eine Quelle anhaken.":"Bitte mindestens ein Kriterium ausfüllen.")); return; }
+    e.kriterien=voll; speicher.sichern(D);
+    treffer=[]; treffer.krit=voll; box.innerHTML=""; $("s_alle").hidden=true; zahl(); sperren(true); $("s_los").textContent="Sucht …";
+    var anfrage=voll.map(function(k){ return alternativen(k.wert)[0]; }).join(" ");
+    quellen.reduce(function(vor,q){ return vor.then(function(){
+      return suche(anfrage,[QUELLEN[q].domain]).then(function(r){ profilTreffer(r,q).forEach(function(x){ treffer.push(x); }); }); }); },Promise.resolve())
+      .catch(fehler).then(function(){
+        sperren(false); $("s_los").textContent="Suchen"; zahl(); zeichne();
+        if(!treffer.length && err.hidden) box.innerHTML='<p class="hint">Nichts gefunden. Versuche andere Angaben.</p>';
+      });
   };
 }
 function sucheFenster(e){
