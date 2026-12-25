@@ -1,6 +1,6 @@
 /* Personengehirn: Spinnennetz wie in Obsidian. Eigenes Modul.
    Aufruf:  var g = Gehirn(box, D, {kreisVon, oeffnen:function(id){...}, unten:function(){...}});   g.stop() beim Verlassen.
-   Personen sind Punkte in der Farbe ihrer Gruppe und liegen in Themengruppen (Immobilien, Bau ...).
+   Personen sind Punkte in der Farbe ihrer Gruppe. Wer zum selben Thema gehört (Immobilien, Bau ...), liegt nah beieinander und ist fein vernetzt.
    Firma, Ort und Event sind kleine Ringe, an denen alle hängen, die das teilen. */
 (function(){
 "use strict";
@@ -166,7 +166,7 @@ function Gehirn(box,eigene,opts){
       karte=q(".gh-karte"), suche=q(".gh-suche"), themenBox=q('[data-r="themen"]'), bsp=q(".gh-bsp"),
       filter=q(".gh-filter"), wahlBox=q(".gh-wahl"), frei0=0, frei1=0;  /* frei0/frei1: sichtbarer Streifen zwischen den Leisten */
   function menue(auf){ wahlBox.hidden=!auf; filter.setAttribute("aria-expanded",String(auf)); }
-  var N={knoten:[],kanten:[],themen:[]}, B=0, H=0, cam={x:0,y:0,s:1}, alpha=0, wahl=null, frage="", farben={}, lauf=0, aus=false, folgen=true;
+  var N={knoten:[],kanten:[],themen:[],netz:[]}, B=0, H=0, cam={x:0,y:0,s:1}, alpha=0, wahl=null, frage="", farben={}, lauf=0, aus=false, folgen=true;
 
   function farbenLesen(){
     var sp=document.createElement("span"); flaeche.appendChild(sp);
@@ -183,35 +183,53 @@ function Gehirn(box,eigene,opts){
       var R=24*Math.sqrt(h.leute.size)+40, x=0, y=0;
       for(var i=0;i<6000;i++){
         var w=i*0.3; x=3*w*Math.cos(w)/Math.sqrt(hoch); y=3*w*Math.sin(w)*Math.sqrt(hoch);
-        if(gesetzt.every(function(g){ return Math.hypot(g.ax-x,g.ay-y)>g.R+R+20; })) break;
+        if(gesetzt.every(function(g){ return Math.hypot(g.ax-x,g.ay-y)>(g.R+R)*1.18; })) break;
       }
       h.ax=x; h.ay=y; h.R=R; h.x=x; h.y=y; gesetzt.push(h);
     });
   }
 
+  /* Fester Zufall je Person, damit das Netz unregelmäßig ist, aber bei jedem Öffnen gleich aussieht */
+  function zufall(t){ var h=2166136261; for(var i=0;i<t.length;i++) h=Math.imul(h^t.charCodeAt(i),16777619); h^=h>>>13; h=Math.imul(h,0x5bd1e995); return ((h^h>>>15)>>>0)/4294967296; }
+
   function bauen(){
     var alt=new Map(N.knoten.map(function(n){ return [n.id,n]; }));
     N=netz(D,kreisVon,arten,kreise);
     anker();
-    var je={};
     N.knoten.forEach(function(n,i){
       n.r=n.hub ? (n.hub==="thema"?5:4+Math.sqrt(n.nb.length)) : 6+1.2*Math.sqrt(n.nb.length);
       n.vx=0; n.vy=0;
       if(n.hub==="thema") return;
-      var a=alt.get(n.id), m=n.th?(je[n.th.id]=(je[n.th.id]||0)+1):i+1, r=(n.th?14:16)*Math.sqrt(m), w=m*2.39996;
-      n.x=a?a.x:(n.th?n.th.ax:0)+r*Math.cos(w); n.y=a?a.y:(n.th?n.th.ay:0)+r*Math.sin(w);
+      var a=alt.get(n.id), m=i+1, r=16*Math.sqrt(m), w=m*2.39996;
+      if(n.th){ r=n.th.R*Math.pow(zufall(n.id),0.6); w=zufall(n.id+"w")*6.2832; n.dx=r*Math.cos(w); n.dy=r*Math.sin(w); }
+      n.x=a?a.x:(n.th?n.th.ax+n.dx:r*Math.cos(w)); n.y=a?a.y:(n.th?n.th.ay+n.dy:r*Math.sin(w));
     });
     if(wahl) wahl=finde(wahl.id);
     q(".gh-leer").hidden=N.knoten.length>0;
     KREISE.forEach(function(k){ q('[data-g="'+k[0]+'"] [data-zahl]').textContent=(D.personen||[]).filter(function(p){ return kreisVon(p)===k[0]; }).length; });
     bsp.hidden=!probe && (eigene.personen||[]).length>=8; bsp.textContent=probe?"Zurück zu meinen":"Beispiel ansehen";
     alpha=1; for(var i=0;i<(N.knoten.length<700?150:30);i++) schritt();
-    themenZeigen(); karteZeigen(); anstossen();
+    weben(); themenZeigen(); karteZeigen(); anstossen();
+  }
+  /* Feines Netz: jede Person hängt an ihren drei nächsten Nachbarn derselben Themengruppe. Heißt nur "gleiches Thema", nicht "kennen sich". */
+  function weben(){
+    var da=new Set(); N.netz=[];
+    N.themen.forEach(function(h){
+      var l=Array.from(h.leute);
+      l.forEach(function(a){
+        l.filter(function(b){ return b!==a; })
+         .sort(function(x,y){ return Math.hypot(x.x-a.x,x.y-a.y)-Math.hypot(y.x-a.x,y.y-a.y); })
+         .slice(0,3).forEach(function(b){
+           var key=a.id<b.id?a.id+"|"+b.id:b.id+"|"+a.id;
+           if(!da.has(key)){ da.add(key); N.netz.push([a,b]); }
+         });
+      });
+    });
   }
   function finde(id){ return N.knoten.filter(function(n){ return n.id===id; })[0]||null; }
 
   /* Kräfte: Punkte stoßen sich ab (nur in der Nähe, per Raster), Linien ziehen zusammen,
-     jede Person bleibt im Kreis ihrer Themengruppe. */
+     jede Person bleibt nah am Platz in ihrer Themengruppe. */
   function schritt(){
     var Z=110, raster=new Map();
     N.knoten.forEach(function(n){ var key=Math.floor(n.x/Z)+","+Math.floor(n.y/Z), l=raster.get(key); if(l) l.push(n); else raster.set(key,[n]); });
@@ -220,7 +238,7 @@ function Gehirn(box,eigene,opts){
       for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++) (raster.get((cx+i)+","+(cy+j))||[]).forEach(function(m){
         if(m===n) return;
         var dx=n.x-m.x, dy=n.y-m.y, d2=Math.max(dx*dx+dy*dy,30);
-        if(d2<Z*Z){ var f=500*alpha/d2; n.vx+=dx*f; n.vy+=dy*f; }
+        if(d2<Z*Z){ var f=260*alpha/d2; n.vx+=dx*f; n.vy+=dy*f; }
       });
     });
     N.kanten.forEach(function(k){
@@ -235,13 +253,11 @@ function Gehirn(box,eigene,opts){
       if(n.hub==="thema") return;
       var h=n.th;
       if(h){
-        var dx=n.x-h.ax, dy=n.y-h.ay, d=Math.sqrt(dx*dx+dy*dy)||1, zug=(d-h.R*0.6)/d*0.08*alpha;
-        n.vx-=dx*zug; n.vy-=dy*zug;
+        n.vx+=(h.ax+n.dx-n.x)*0.09*alpha; n.vy+=(h.ay+n.dy-n.y)*0.09*alpha;
       } else { n.vx-=n.x*0.012*alpha; n.vy-=n.y*0.012*alpha; }
       n.vx=Math.max(-30,Math.min(30,n.vx*0.6)); n.vy=Math.max(-30,Math.min(30,n.vy*0.6));
       if(n.fest) return;
       n.x+=n.vx; n.y+=n.vy;
-      if(h){ var ex=n.x-h.ax, ey=n.y-h.ay, e=Math.sqrt(ex*ex+ey*ey), max=h.R*0.82; if(e>max){ n.x=h.ax+ex/e*max; n.y=h.ay+ey/e*max; } }
     });
     alpha*=0.985;
   }
@@ -249,9 +265,9 @@ function Gehirn(box,eigene,opts){
   function alles(){
     if(!N.knoten.length||!B) return;
     var x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
-    N.knoten.forEach(function(n){ var r=n.R||0; x0=Math.min(x0,n.x-r); x1=Math.max(x1,n.x+r); y0=Math.min(y0,n.y-r); y1=Math.max(y1,n.y+r); });
-    cam.s=Math.max(0.1,Math.min(1.6,Math.min((B-20)/(x1-x0||1),(frei1-frei0-20)/(y1-y0||1))));
-    cam.x=B/2-(x0+x1)/2*cam.s; cam.y=(frei0+frei1)/2-(y0+y1)/2*cam.s;
+    N.knoten.forEach(function(n){ x0=Math.min(x0,n.x); x1=Math.max(x1,n.x); y0=Math.min(y0,n.y); y1=Math.max(y1,n.y); });
+    cam.s=Math.max(0.1,Math.min(1.6,Math.min((B-44)/(x1-x0||1),(frei1-frei0-70)/(y1-y0||1))));
+    cam.x=B/2-(x0+x1)/2*cam.s; cam.y=(frei0+frei1)/2+10-(y0+y1)/2*cam.s;
   }
 
   function malen(){
@@ -265,17 +281,17 @@ function Gehirn(box,eigene,opts){
     if(frage) treffer=new Set(N.knoten.filter(function(n){ return n.name.toLowerCase().indexOf(frage)>=0; }));
     var hell=function(n){ return (!nah||nah.has(n)) && (!treffer||treffer.has(n)||(n.th&&treffer.has(n.th))); };
     function X(n){ return n.x*cam.s+cam.x; } function Y(n){ return n.y*cam.s+cam.y; }
-    /* Höfe der Themengruppen */
-    N.themen.forEach(function(h){
-      c.beginPath(); c.arc(h.ax*cam.s+cam.x, h.ay*cam.s+cam.y, h.R*cam.s, 0, 7);
-      c.globalAlpha=h===wahl?0.16:0.06; c.fillStyle=farben.accent; c.fill();
-      c.globalAlpha=h===wahl?0.9:0.3; c.strokeStyle=farben.accent; c.lineWidth=1; c.stroke();
+    function linie(a,b,farbe,staerke,deck){ c.globalAlpha=deck; c.strokeStyle=farbe; c.lineWidth=staerke; c.beginPath(); c.moveTo(X(a),Y(a)); c.lineTo(X(b),Y(b)); c.stroke(); }
+    var thema=wahl&&wahl.hub==="thema"?wahl:null;
+    N.netz.forEach(function(k){
+      if(thema&&k[0].th===thema) linie(k[0],k[1],farben.accent,1,0.6);
+      else linie(k[0],k[1],farben["ink-2"],0.8,wahl||frage?0.1:0.35);
     });
     N.kanten.forEach(function(k){
       var a=k[0], b=k[1], speiche=a.hub==="thema"||b.hub==="thema", an=wahl&&nah.has(a)&&nah.has(b)&&(a===wahl||b===wahl||a.hub||b.hub);
-      c.globalAlpha=an?0.9:(wahl||frage?0.2:(speiche?0.7:1));
-      c.strokeStyle=an?farben.accent:(speiche?farben.line:farben["ink-2"]); c.lineWidth=an?1.6:(speiche?1:0.7);
-      c.beginPath(); c.moveTo(X(a),Y(a)); c.lineTo(X(b),Y(b)); c.stroke();
+      if(speiche) return; /* Themen zeigen sich nur durch das Netz, ohne Mittelpunkt */
+      if(an) linie(a,b,farben.accent,1.6,0.9);
+      else linie(a,b,farben["ink-2"],0.9,wahl||frage?0.12:0.45);
     });
     var mass=Math.max(0.6,Math.min(1.5,cam.s));
     c.textAlign="center"; c.textBaseline="top";
@@ -287,8 +303,14 @@ function Gehirn(box,eigene,opts){
       belegt.push([l,y,w]); return true;
     }
     var titel="700 "+(cam.s<0.5?11:13)+"px ";
-    N.themen.forEach(function(h){ frei(h.name,h.ax*cam.s+cam.x,(h.ay-h.R)*cam.s+cam.y+3,titel); });
+    N.themen.forEach(function(h){
+      var oben=h.y; h.leute.forEach(function(n){ oben=Math.min(oben,n.y); });
+      c.font=titel+schrift;
+      h.schild={x:h.ax*cam.s+cam.x, y:oben*cam.s+cam.y-26, w:c.measureText(h.name).width+4};
+      frei(h.name,h.schild.x,h.schild.y,titel);
+    });
     N.knoten.forEach(function(n){
+      if(n.hub==="thema") return;
       var x=X(n), y=Y(n), r=n.r*mass;
       if(x<-60||y<-30||x>B+60||y>H+30) return;
       c.globalAlpha=hell(n)?1:0.15;
@@ -296,7 +318,6 @@ function Gehirn(box,eigene,opts){
       if(n.hub){ c.fillStyle=farben.paper; c.fill(); c.strokeStyle=farben["ink-2"]; c.lineWidth=1.5; c.stroke(); }
       else { c.fillStyle=farben[n.k]; c.fill(); }
       if(n===wahl){ c.beginPath(); c.arc(x,y,r+4,0,7); c.strokeStyle=farben.ink; c.lineWidth=2; c.stroke(); }
-      if(n.hub==="thema") return;
       var zeigen = n===wahl || (treffer&&treffer.has(n)) || (nah&&nah.has(n)&&nah.size<24) ||
                    (!wahl&&!frage&&(n.hub ? cam.s>0.9 : cam.s>1.15));
       if(zeigen) namen.push({n:n, x:x, y:y+r+3, vor:n===wahl?0:(treffer&&treffer.has(n)?1:(n.hub?3:2))});
@@ -309,7 +330,7 @@ function Gehirn(box,eigene,opts){
     /* Namen der Themengruppen zuoberst, immer lesbar */
     N.themen.forEach(function(h){
       c.globalAlpha=!wahl||nah.has(h)?1:0.3;
-      text(h.name,h.ax*cam.s+cam.x, (h.ay-h.R)*cam.s+cam.y+3, farben.ink, titel);
+      text(h.name,h.schild.x,h.schild.y,farben.ink,titel);
     });
     c.globalAlpha=1;
   }
@@ -404,10 +425,10 @@ function Gehirn(box,eigene,opts){
   function ort(e){ var r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
   function unter(p){
     var best=null, bd=Infinity;
-    N.knoten.forEach(function(n){ var d=Math.hypot(n.x*cam.s+cam.x-p.x, n.y*cam.s+cam.y-p.y); if(d<Math.max(n.r*cam.s+4,16)&&d<bd){ best=n; bd=d; } });
+    N.knoten.forEach(function(n){ if(n.hub==="thema") return; var d=Math.hypot(n.x*cam.s+cam.x-p.x, n.y*cam.s+cam.y-p.y); if(d<Math.max(n.r*cam.s+4,16)&&d<bd){ best=n; bd=d; } });
     return best;
   }
-  function imHof(p){ return N.themen.filter(function(h){ return Math.hypot(h.ax*cam.s+cam.x-p.x, h.ay*cam.s+cam.y-p.y)<h.R*cam.s; })[0]||null; }
+  function amSchild(p){ return N.themen.filter(function(h){ var t=h.schild; return t && Math.abs(p.x-t.x)<Math.max(t.w/2,22) && p.y>t.y-12 && p.y<t.y+26; })[0]||null; }
   function zoom(p,f){ var s=Math.max(0.1,Math.min(4,cam.s*f)); f=s/cam.s; cam.x=p.x-(p.x-cam.x)*f; cam.y=p.y-(p.y-cam.y)*f; cam.s=s; folgen=false; anstossen(); }
   cv.onpointerdown=function(e){
     menue(false);
@@ -428,8 +449,6 @@ function Gehirn(box,eigene,opts){
         folgen=false;
         if(zug){
           var x=(neu.x-cam.x)/cam.s, y=(neu.y-cam.y)/cam.s;
-          /* Zieht man die Mitte einer Themengruppe, wandern ihre Leute mit */
-          if(zug.hub==="thema"){ var dx=x-zug.x, dy=y-zug.y; zug.leute.forEach(function(n){ n.x+=dx; n.y+=dy; }); zug.ax=x; zug.ay=y; }
           zug.fest=true; zug.x=x; zug.y=y; alpha=Math.max(alpha,0.25);
         }
         else { cam.x+=neu.x-alt.x; cam.y+=neu.y-alt.y; }
@@ -439,7 +458,7 @@ function Gehirn(box,eigene,opts){
     zeiger.set(e.pointerId,neu);
   };
   cv.onpointerup=cv.onpointercancel=function(e){
-    if(zeiger.size===1 && weg<=6 && e.type==="pointerup") waehlen(zug||imHof(ort(e)),true);
+    if(zeiger.size===1 && weg<=6 && e.type==="pointerup") waehlen(zug||amSchild(ort(e)),true);
     if(zug) zug.fest=false;
     zug=null; zeiger.delete(e.pointerId);
   };
