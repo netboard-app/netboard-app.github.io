@@ -8,7 +8,7 @@
 var KREISE=[["persoenlich","Persönlich"],["digital","Digital"],["einseitig","Einseitig"],["neu","Neu"]];
 var ARTEN=[["thema","Themengruppen"],["kennt","Wer wen kennt"],["firma","Firma"],["ort","Ort"],["event","Event"]];
 var DABEI=["ausgewaehlt","eingeladen","zugesagt","erschienen"];
-var OHNE="Ohne Thema";
+var OHNE="Sonstiges"; /* alles, was zu keiner Hauptgruppe passt: keine eigenen Kleinstgruppen */
 
 /* Reihenfolge zählt: der erste Treffer gewinnt (Maschinenbau ist Industrie, Wohnungsbau ist Immobilien). */
 var THEMEN=[
@@ -23,16 +23,23 @@ var THEMEN=[
   ["Marketing und Medien",/marketing|medien|werbung|agentur|presse|verlag/],
   ["Handel",/handel|vertrieb/],
   ["Verband und Politik",/verband|politik|kammer|verein|kommun/],
-  ["Sport",/sport|fußball|golf/]
+  ["Sport",/sport|fußball|golf/],
+  /* true: gilt nur für die Branche, damit ein Jagd-Abend nicht alle Gäste zur Jagd macht */
+  ["Jagd und Forst",/jagd|jäger|forst|grundbesitz|waidwerk/,true],
+  ["Heizung und Klima",/wärmepump|klimagerät|klimatechnik|klimaanlage|heiz|kältetechnik/,true],
+  ["Reisen und Gastronomie",/hotel|gastro|restaurant|reisen|reisebüro|touris|flug|airline|fährreed|bahnticket|autovermiet|mietwagen/,true],
+  ["Bau",/fenster|rollläd|türen/,true],
+  ["Industrie",/herstell|werkzeug|geräte|reifen|beleuchtung|arbeitskleidung/,true],
+  ["Marketing und Medien",/messe und|veranstalt/,true]
 ];
 
 function themaVon(p,evThema){
   var texte=[p.branche,p.rolle,(p.tags||[]).join(" "),p.firma,evThema];
   for(var i=0;i<texte.length;i++){
     var t=String(texte[i]||"").toLowerCase(); if(!t) continue;
-    for(var j=0;j<THEMEN.length;j++) if(THEMEN[j][1].test(t)) return THEMEN[j][0];
+    for(var j=0;j<THEMEN.length;j++) if(!(THEMEN[j][2]&&(i>0||!p.branche)) && THEMEN[j][1].test(t)) return THEMEN[j][0];
   }
-  return String(p.branche||"").trim()||OHNE;
+  return OHNE;
 }
 
 var CSS=[
@@ -98,7 +105,9 @@ function netz(D,kreisVon,arten,kreise){
   }
   function hub(art,name,n){
     name=String(name||"").trim(); if(!name) return;
-    var key=art+":"+name.toLowerCase(), h=hubs.get(key);
+    /* "Forst und Grundbesitz" und "Grundbesitz und Forst" sind dasselbe Thema */
+    var gleich=art==="thema" ? name.toLowerCase().split(/\s*(?:,|&|\/|\bund\b)\s*/).filter(Boolean).sort().join("|") : name.toLowerCase();
+    var key=art+":"+gleich, h=hubs.get(key);
     if(!h) hubs.set(key,h={id:"h:"+key, hub:art, name:name, leute:new Set(), nb:[]});
     h.leute.add(n);
   }
@@ -283,7 +292,7 @@ function Gehirn(box,eigene,opts){
       nah=new Set([wahl]);
       wahl.nb.forEach(function(x){ nah.add(x.n); if(x.n.hub && x.n.hub!=="thema" && !wahl.hub) x.n.nb.forEach(function(y){ nah.add(y.n); }); });
     }
-    if(frage) treffer=new Set(N.knoten.filter(function(n){ return n.name.toLowerCase().indexOf(frage)>=0; }));
+    if(frage) treffer=new Set(N.knoten.filter(function(n){ return (n.name+" "+(n.p&&n.p.branche||"")).toLowerCase().indexOf(frage)>=0; }));
     var hell=function(n){ return (!nah||nah.has(n)) && (!treffer||treffer.has(n)||(n.th&&treffer.has(n.th))); };
     function X(n){ return n.x*cam.s+cam.x; } function Y(n){ return n.y*cam.s+cam.y; }
     function linie(a,b,farbe,staerke,deck){ c.globalAlpha=deck; c.strokeStyle=farbe; c.lineWidth=staerke; c.beginPath(); c.moveTo(X(a),Y(a)); c.lineTo(X(b),Y(b)); c.stroke(); }
@@ -303,17 +312,20 @@ function Gehirn(box,eigene,opts){
     c.textAlign="center"; c.textBaseline="top";
     function text(t,x,y,farbe,font){ c.font=font+schrift; c.lineWidth=3; c.strokeStyle=farben.paper; c.strokeText(t,x,y); c.fillStyle=farbe; c.fillText(t,x,y); }
     var belegt=[], namen=[];
-    function frei(t,x,y,font){
-      c.font=font+schrift; var w=c.measureText(t).width+4, l=x-w/2;
-      if(belegt.some(function(b){ return l<b[0]+b[2] && b[0]<l+w && y<b[1]+14 && b[1]<y+14; })) return false;
-      belegt.push([l,y,w]); return true;
+    function frei(t,x,y,font,hoch,rand){
+      c.font=font+schrift; var w=c.measureText(t).width+4+(rand||0), l=x-w/2, h=hoch||14;
+      if(belegt.some(function(b){ return l<b[0]+b[2] && b[0]<l+w && y<b[1]+b[3] && b[1]<y+h; })) return false;
+      belegt.push([l,y,w,h]); return true;
     }
     var titel="700 "+(cam.s<0.5?11:13)+"px ";
+    /* Alle Hauptgruppen immer beschriften. Stoßen zwei Namen zusammen, rückt der kleinere hoch. */
     N.themen.forEach(function(h){
       var oben=h.y; h.leute.forEach(function(n){ oben=Math.min(oben,n.y); });
       c.font=titel+schrift;
-      h.schild={x:h.ax*cam.s+cam.x, y:oben*cam.s+cam.y-26, w:c.measureText(h.name).width+4};
-      frei(h.name,h.schild.x,h.schild.y,titel);
+      var w=c.measureText(h.name).width+4, x=h.ax*cam.s+cam.x, y=oben*cam.s+cam.y-26;
+      if(x>0 && x<B) x=Math.max(w/2+6,Math.min(B-w/2-6,x)); /* nicht über den Rand hinaus */
+      var platz=[y,y-18,y-36].filter(function(v){ return frei(h.name,x,v,titel,18,10); })[0];
+      h.schild={x:x, y:platz===undefined?y:platz, w:w};
     });
     N.knoten.forEach(function(n){
       if(n.hub==="thema") return;
