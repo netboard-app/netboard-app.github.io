@@ -266,13 +266,14 @@ function Gehirn(box,eigene,opts){
     alpha*=0.985;
   }
 
-  function alles(){
-    if(!N.knoten.length||!B) return;
+  /* Ausschnitt, der alles zeigt */
+  function passung(){
     var x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
     N.knoten.forEach(function(n){ x0=Math.min(x0,n.x); x1=Math.max(x1,n.x); y0=Math.min(y0,n.y); y1=Math.max(y1,n.y); });
-    cam.s=Math.max(0.1,Math.min(1.6,Math.min((B-44)/(x1-x0||1),(frei1-frei0-70)/(y1-y0||1))));
-    cam.x=B/2-(x0+x1)/2*cam.s; cam.y=(frei0+frei1)/2+10-(y0+y1)/2*cam.s;
+    var s=Math.max(0.1,Math.min(1.6,Math.min((B-44)/(x1-x0||1),(frei1-frei0-70)/(y1-y0||1))));
+    return {s:s, x:B/2-(x0+x1)/2*s, y:(frei0+frei1)/2+10-(y0+y1)/2*s};
   }
+  function alles(){ if(N.knoten.length&&B) cam=passung(); }
 
   function malen(){
     var dpr=window.devicePixelRatio||1;
@@ -298,6 +299,7 @@ function Gehirn(box,eigene,opts){
       else linie(a,b,farben["ink-2"],0.9,wahl||frage?0.12:0.45);
     });
     var mass=Math.max(0.6,Math.min(1.5,cam.s));
+    var nahdran=N.knoten.length>0 && cam.s>=Math.max(1.3,passung().s*1.6); /* erst beim Heranzoomen */
     c.textAlign="center"; c.textBaseline="top";
     function text(t,x,y,farbe,font){ c.font=font+schrift; c.lineWidth=3; c.strokeStyle=farben.paper; c.strokeText(t,x,y); c.fillStyle=farbe; c.fillText(t,x,y); }
     var belegt=[], namen=[];
@@ -322,8 +324,8 @@ function Gehirn(box,eigene,opts){
       if(n.hub){ c.fillStyle=farben.paper; c.fill(); c.strokeStyle=farben["ink-2"]; c.lineWidth=1.5; c.stroke(); }
       else { c.fillStyle=farben[n.k]; c.fill(); }
       if(n===wahl){ c.beginPath(); c.arc(x,y,r+4,0,7); c.strokeStyle=farben.ink; c.lineWidth=2; c.stroke(); }
-      var zeigen = n===wahl || (treffer&&treffer.has(n)) || (nah&&nah.has(n)&&nah.size<24) ||
-                   (!wahl&&!frage&&(n.hub ? cam.s>0.9 : cam.s>1.15));
+      /* Von weitem keine Namen. Sonst nur, was man angetippt oder gezielt gesucht hat. */
+      var zeigen = nahdran || n===wahl || (treffer&&treffer.size<=12&&treffer.has(n)) || (wahl&&!thema&&nah.has(n)&&nah.size<24);
       if(zeigen) namen.push({n:n, x:x, y:y+r+3, vor:n===wahl?0:(treffer&&treffer.has(n)?1:(n.hub?3:2))});
     });
     namen.sort(function(a,b){ return a.vor-b.vor; }).forEach(function(z){

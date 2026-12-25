@@ -298,6 +298,10 @@ hr.sep{border:0;border-top:1px solid var(--line-soft);margin:4px 0;width:100%}
 .ul-knopf[aria-current="page"]{color:#fff;border-color:rgba(160,185,255,.34);background:linear-gradient(180deg,rgba(80,120,230,.36),rgba(60,100,220,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 12px rgba(47,107,255,.12),0 6px 16px -10px rgba(0,0,0,.7)}
 .ul-knopf[aria-current="page"] .ico{color:var(--accent-ink)}
 
+.burger{position:relative;width:18px;height:14px;flex:none}
+.burger i{position:absolute;left:0;width:18px;height:2px;border-radius:2px;background:currentColor}
+.burger i:nth-child(1){top:0}.burger i:nth-child(2){top:6px}.burger i:nth-child(3){top:12px}
+
 /* ---- Rechner ab 901px: breite Kopfleiste, Menü als Pille, die nach unten aufgeht ---- */
 .nur-rechner{display:none}
 @media (min-width:901px){
@@ -320,9 +324,6 @@ hr.sep{border:0;border-top:1px solid var(--line-soft);margin:4px 0;width:100%}
   .leiste.menue-offen .sb-marke:hover{background:rgba(255,255,255,.05)}
   .sb-marke .logo{height:17px;flex:none}
   .sb-marke .seite{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600;color:rgba(235,235,245,.72)}
-  .burger{position:relative;width:18px;height:14px;flex:none}
-  .burger i{position:absolute;left:0;width:18px;height:2px;border-radius:2px;background:currentColor}
-  .burger i:nth-child(1){top:0}.burger i:nth-child(2){top:6px}.burger i:nth-child(3){top:12px}
   #slEvent{display:block;flex:none}
   .sl-label{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);padding:8px 28px 4px}
   .ul-knopf{width:calc(100% - 24px);margin:0 12px;height:46px;min-height:46px;flex:none;padding:0 16px;flex-direction:row;justify-content:flex-start;gap:12px;text-align:left;border-color:var(--glas-kante);border-radius:18px;background:var(--glas-klein);
@@ -343,9 +344,17 @@ body.gesperrt .leiste,body.gesperrt header.kopf,body.gesperrt main{display:none!
   background:var(--glas-bg),rgba(10,11,16,.8);-webkit-backdrop-filter:var(--glas-filter);backdrop-filter:var(--glas-filter);box-shadow:var(--glas-licht),var(--glas-schatten)}
 .fassung span{flex:1;font-size:14px;font-weight:600}
 @media (min-width:901px){ .toast{bottom:28px} .fassung{left:auto;right:20px;bottom:20px;width:min(460px,calc(100% - 40px))} }
-/* sieben Menüpunkte am Handy: nichts darf abgeschnitten sein */
-@media (max-width:430px){ .leiste{gap:0;padding:5px 2px;left:8px;right:8px} .ul-knopf{flex:1 1 auto;padding-inline:0;font-size:10px;letter-spacing:-.02em} }
-@media (max-width:360px){ .leiste{left:4px;right:4px} .ul-knopf{font-size:9px} }
+/* Handy: unten nur vier Punkte, alle sieben in der Seitenleiste (Tipp oben auf das Logo) */
+.marke .burger{margin-right:10px;color:var(--ink)}
+.lade{position:fixed;inset:0 auto 0 0;margin:0;width:min(290px,82vw);height:100%;height:100dvh;max-height:none;border:0;border-right:1px solid var(--glas-kante);border-radius:0 24px 24px 0;
+  padding:max(20px,env(safe-area-inset-top)) 12px 20px;background:#141519;color:var(--ink);overflow:auto}
+:root[data-theme="hell"] .lade{background:#f5f5f7}
+.lade::backdrop{background:rgba(0,0,0,.55)}
+.lade .logo{height:17px;margin:6px 12px 18px}
+.lade .ul-knopf{flex-direction:row;justify-content:flex-start;gap:14px;width:100%;min-height:52px;padding:0 16px;margin-bottom:6px;font-size:16px;border-radius:18px}
+.lade .ul-knopf .ico{width:22px;height:22px}
+@media (prefers-reduced-motion:no-preference){ .lade[open]{animation:lade .25s ease-out} @keyframes lade{from{transform:translateX(-100%)}} }
+@media (max-width:900px){ .leiste>.ul-knopf:is([data-ziel="post"],[data-ziel="clubs"],[data-ziel="betriebe"]){display:none} }
 /* ---- Hell und Dunkel als Glas, gleiches Rezept wie in der Systiq-App ("neutrales Glas"). Schalter in den Einstellungen.
    Listenkarten haben bewusst keinen Weichzeichner: auf dem ruhigen Verlauf sieht man ihn nicht, bei Hunderten Einträgen bremst er. ---- */
 :root[data-theme="hell"]{color-scheme:light;
@@ -396,7 +405,7 @@ html[data-theme]{background:var(--paper)}
 :root[data-theme] .panel :is(.karte,.kand,.zeile-gast,.fs-filter,.kw,.mail-wahl,.check,.zahl,.box){background:var(--n-tile);box-shadow:var(--n-tile-shadow);-webkit-backdrop-filter:none;backdrop-filter:none}
 :root[data-theme] .leer{background:var(--n-tile)}
 :root[data-theme] :is(.infobox,.textkarte){background:var(--n-tile);border-color:var(--n-line);box-shadow:var(--n-tile-shadow)}
-:root[data-theme] :is(.warnbox,.okbox){background:linear-gradient(90deg,var(--hk-tint),transparent 55%),var(--n-card);box-shadow:var(--n-rim),var(--n-drop-s)}
+:root[data-theme] :is(.warnbox,.okbox){background:var(--n-card);box-shadow:var(--n-rim),var(--n-drop-s)}
 /* Leisten und Fenster */
 :root[data-theme] :is(header.kopf,.leiste,.fassung){background:var(--n-bar);border-color:var(--n-line);box-shadow:var(--n-rim),var(--n-drop-s)}
 :root[data-theme] .panel{background:var(--n-card),var(--n-sheet);border-color:var(--n-line);box-shadow:var(--n-rim),0 30px 70px -20px rgba(0,0,0,.5)}
@@ -488,7 +497,7 @@ main:has(#sicht-suchen:not([hidden])) .neu-zeile{display:none}
 </section>
 <header class="kopf">
   <div class="kopf-in">
-    <button class="marke" id="markeBtn" title="Zur Startseite"><img class="logo" src="logo.svg" alt="Network" width="153" height="17"></button>
+    <button class="marke" id="markeBtn" aria-label="Menü öffnen" aria-haspopup="dialog"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><img class="logo" src="logo.svg" alt="Network" width="153" height="17"></button>
     <div class="spacer"></div>
     <button class="btn primary nur-rechner" data-neu="event">+ Event</button>
     <button class="btn nur-rechner" data-neu="person">+ Person</button>
@@ -518,6 +527,7 @@ main:has(#sicht-suchen:not([hidden])) .neu-zeile{display:none}
   <button class="ul-knopf" data-ziel="betriebe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l5 3V8l5 3V5h6v15z"/><path d="M8 16h1M12 16h1M16 16h1"/></svg><span>Betriebe</span></button>
   <div id="slEvent"></div>
 </nav>
+<dialog class="lade" id="lade" aria-label="Menü"><img class="logo" src="logo.svg" alt="Network" width="153" height="17"></dialog>
 <div id="fenster"></div>
 
 <script src="wave-bg.js"></script>
@@ -526,7 +536,7 @@ main:has(#sicht-suchen:not([hidden])) .neu-zeile{display:none}
 (function(){
 "use strict";
 
-var VERSION = "2026-12-25-1249";
+var VERSION = "2026-12-25-1254";
 
 /* ---------------- Feste Listen ---------------- */
 var STATUS = [
@@ -4034,7 +4044,11 @@ function menueStart(){
 function start(){
   hilfeAnwenden(); hintergrund(); menueStart();
   window.addEventListener("resize",function(){ clearTimeout(hgTimer); hgTimer=setTimeout(hintergrund,200); });
-  $("markeBtn").onclick=function(){ fensterZu(); S.sicht="start"; zeichnen(); };
+  var lade=$("lade");
+  alle(".leiste>.ul-knopf[data-ziel]",function(b){ lade.appendChild(b.cloneNode(true)); });
+  $("markeBtn").onclick=function(){ lade.showModal(); };
+  lade.addEventListener("click",function(e){ if(e.target===lade||e.target.closest(".ul-knopf")) lade.close(); });
+  window.matchMedia("(min-width:901px)").addEventListener("change",function(){ lade.close(); });
   themaFarbe();
   $("einstBtn").onclick=einstellungen;
   alle("[data-neu]",function(b){ b.onclick=function(){ if(b.dataset.neu==="event") eventFormular(null); else personFormular(null,null); }; });
