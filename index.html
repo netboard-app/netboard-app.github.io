@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("netboard_thema")==="hell"?"hell":"dunkel"}catch(e){document.documentElement.dataset.theme="dunkel"}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Network">
@@ -342,6 +343,66 @@ body.gesperrt .leiste,body.gesperrt header.kopf,body.gesperrt main{display:none!
 .fassung span{flex:1;font-size:14px;font-weight:600}
 @media (min-width:901px){ .toast{bottom:28px} .fassung{left:auto;right:20px;bottom:20px;width:min(460px,calc(100% - 40px))} }
 @media (max-width:360px){ .ul-knopf{font-size:10px} }
+/* ---- Hell und Dunkel wie in der Systiq-App (Apple-Systemfarben), Schalter in den Einstellungen ---- */
+:root[data-theme="dunkel"]{color-scheme:dark;
+  --paper:#000000;--surface:#1C1C1E;--surface-2:#2C2C2E;--fill:rgba(118,118,128,.24);
+  --line:rgba(84,84,88,.6);--line-soft:rgba(84,84,88,.36);
+  --ink:#FFFFFF;--ink-2:rgba(235,235,245,.7);--ink-3:rgba(235,235,245,.5);
+  --accent:#0A84FF;--accent-soft:rgba(10,132,255,.2);--accent-ink:#64B5FF;
+  --ok:#30D158;--ok-fill:#30D158;--ok-soft:rgba(48,209,88,.18);--bad:#FF6961;--bad-voll:#FF453A;--warn:#D9620B;--warn-soft:rgba(217,98,11,.18);--msg:#0A84FF;
+  --glas:rgba(22,22,24,.86);--schleier:rgba(0,0,0,.55);--toast:#3A3A3C;--feld-bg:#2C2C2E;--seg-an:#636366;--shadow:none}
+:root[data-theme="hell"]{color-scheme:light;
+  --paper:#F2F2F7;--surface:#FFFFFF;--surface-2:#F2F2F7;--fill:rgba(120,120,128,.12);
+  --line:rgba(60,60,67,.16);--line-soft:rgba(60,60,67,.10);
+  --ink:#000000;--ink-2:rgba(60,60,67,.76);--ink-3:rgba(60,60,67,.6);
+  --accent:#007AFF;--accent-soft:rgba(0,122,255,.12);--accent-ink:#0062CC;
+  --ok:#248A3D;--ok-fill:#248A3D;--ok-soft:rgba(52,199,89,.15);--bad:#D70015;--bad-voll:#D70015;--warn:#D25A00;--warn-soft:rgba(210,90,0,.12);--msg:#007AFF;
+  --glas:rgba(249,249,251,.88);--schleier:rgba(0,0,0,.25);--toast:#1C1C1E;--feld-bg:#FFFFFF;--seg-an:#FFFFFF;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -8px rgba(0,0,0,.08)}
+:root[data-theme]{--akz:var(--accent);--glas-kante:var(--line);--glas-bg:linear-gradient(transparent,transparent);--glas-klein:linear-gradient(transparent,transparent);--glas-licht:0 0 0 transparent;--glas-schatten:var(--shadow);--leiste-bg:linear-gradient(transparent,transparent);--leiste-licht:0 0 0 transparent;--glow-sig:none;--glow-msg:none;--glow-ok:none;--glow-warn:none;--glow-bad:none;--dunkel:#fff}
+:root[data-theme] #bg{display:none}
+:root[data-theme] body{background:var(--paper)}
+:root[data-theme] :is(.karte,.kand,.zeile-gast,.fs-filter,.kw,.mail-wahl,.check,.box,.zahl,.leer){background:var(--surface);box-shadow:var(--shadow)}
+:root[data-theme] :is(.karte,.fs-filter,.kat,.btn):hover{border-color:var(--line)}
+:root[data-theme] .infobox{background:var(--surface)}
+:root[data-theme] :is(.warnbox,.okbox){background:var(--surface)}
+:root[data-theme] :is(header.kopf,.leiste,.panel,.fassung){background:var(--glas);box-shadow:var(--shadow);border-color:var(--line)}
+:root[data-theme] .panel{background:var(--paper);box-shadow:0 24px 60px rgba(0,0,0,.3)}
+:root[data-theme] .scrim{background:var(--schleier)}
+:root[data-theme] :is(.panel-head,.panel-foot){border-color:var(--line)}
+:root[data-theme] :is(.btn,.btn:hover,.kat,.rund,.modus){background:var(--fill);border-color:transparent;box-shadow:none}
+:root[data-theme] :is(.btn,.kat){color:var(--accent-ink)}
+:root[data-theme] .btn:hover{filter:brightness(.96)}
+:root[data-theme] :is(.btn.primary,.kat[aria-pressed="true"]){background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
+:root[data-theme] .kat[aria-pressed="true"] span{color:rgba(255,255,255,.8)}
+:root[data-theme] .btn.ghost{background:transparent;color:var(--ink-2)}
+:root[data-theme] .btn.danger{color:var(--bad)}
+:root[data-theme] .btn.gruen{background:var(--ok-fill);color:#fff}
+:root[data-theme] .btn.rot{background:var(--bad-voll);color:#fff}
+:root[data-theme] .modus button[aria-pressed="true"]{background:var(--seg-an);color:var(--ink);border-color:transparent;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+:root[data-theme] :is(.field input,.field select,.field textarea,.zeile-gast select,input.eigen){background:var(--feld-bg);border-color:var(--line)!important;box-shadow:none}
+:root[data-theme] :is(.field input,.field select,.field textarea):focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
+:root[data-theme] .hint{color:var(--ink-2)}
+:root[data-theme] .chip{background:var(--fill);box-shadow:none}
+:root[data-theme] .chip.ok{background:var(--ok-fill);color:#fff}
+:root[data-theme] .chip.bad{background:var(--bad-voll);color:#fff}
+:root[data-theme] .chip.warn{background:var(--warn);color:#fff}
+:root[data-theme] .chip.akz{background:var(--accent);color:#fff}
+:root[data-theme] .balken{background:var(--fill)}
+:root[data-theme] .balken i{background:var(--accent)}
+:root[data-theme] :is(.x:hover,.mail-wahl label:hover){background:var(--fill)}
+:root[data-theme] .toast{background:var(--toast);color:#fff;box-shadow:0 12px 30px -12px rgba(0,0,0,.4)}
+:root[data-theme] .ul-knopf{color:var(--ink-2)}
+:root[data-theme] .ul-knopf[aria-current="page"]{background:var(--accent-soft);border-color:transparent;color:var(--accent-ink);box-shadow:none}
+@media (min-width:901px){
+  :root[data-theme] .leiste{border:1px solid var(--line)}
+  :root[data-theme] .leiste:not(.menue-offen):hover,:root[data-theme] .leiste.menue-offen{background:var(--surface)}
+  :root[data-theme] .ul-knopf{background:var(--fill);border-color:transparent;box-shadow:none;color:var(--ink)}
+  :root[data-theme] .ul-knopf[aria-current="page"]{background:var(--accent);color:#fff}
+  :root[data-theme] .ul-knopf[aria-current="page"] .ico{color:#fff}
+  :root[data-theme] .sb-marke .seite{color:var(--ink-2)}
+}
+:root[data-theme="hell"] .logo{filter:brightness(0)}
 </style>
 </head>
 <body class="gesperrt">
@@ -3004,6 +3065,9 @@ function einstellungen(){
       '<div class="knopfreihe" style="margin-top:8px"><button class="btn klein" id="gSpeichern">Gewichte übernehmen</button><button class="btn ghost klein" id="gStandard">Standard</button></div></div>'+
     '<hr class="sep">'+
     (istAdmin()?'<div><div class="sec-label" style="margin-top:0">Personensuche</div><p class="hint" style="margin:0 0 8px">Schlüssel von '+SUCHDIENST.name+'. Er bleibt nur auf diesem Gerät.</p><div class="field"><input id="suchKey" type="password" autocomplete="new-password" aria-label="Schlüssel für die Personensuche" value="'+esc(LS.get(SUCHSCHLUESSEL)||"")+'"></div><button class="btn klein" type="button" id="suchKeyBtn">Schlüssel speichern</button><p class="hint" style="margin:14px 0 8px">Schlüssel für die KI (Claude). Er bleibt nur auf diesem Gerät. Ohne ihn zählt der Wortvergleich.</p><div class="field"><input id="kiKey" type="password" autocomplete="new-password" aria-label="Schlüssel für die KI" value="'+esc(LS.get(KISCHLUESSEL)||"")+'"></div><button class="btn klein" type="button" id="kiKeyBtn">KI-Schlüssel speichern</button></div><hr class="sep">':'')+
+    '<div><div class="sec-label" style="margin-top:0">Darstellung</div>'+
+      '<div class="modus" id="themaBar"><button data-t="hell">Hell</button><button data-t="dunkel">Dunkel</button></div></div>'+
+    '<hr class="sep">'+
     '<div><div class="sec-label" style="margin-top:0">Erklärungen</div>'+
       '<div class="modus" id="hilfeBar"><button data-h="an">An</button><button data-h="aus">Aus</button></div></div>'+
     '<hr class="sep">'+
@@ -3037,6 +3101,8 @@ function einstellungen(){
   }
   if($("kiKeyBtn")) $("kiKeyBtn").onclick=function(){ schluesselSpeichern("kiKey",KISCHLUESSEL,"sk-ant-","Claude"); };
   if($("suchKeyBtn")) $("suchKeyBtn").onclick=function(){ schluesselSpeichern("suchKey",SUCHSCHLUESSEL,"tvly-",SUCHDIENST.name); };
+  function themaZeigen(){ alle("#themaBar button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.t===document.documentElement.dataset.theme)); }); }
+  alle("#themaBar button",function(b){ b.onclick=function(){ thema(b.dataset.t); themaZeigen(); }; }); themaZeigen();
   $("fassungBtn2").onclick=function(){ fassungPruefen(true); };
   $("gSpeichern").onclick=function(){ TEILE.forEach(function(t){ D.gewichte[t.k]=Math.max(0,Number($("g_"+t.k).value)||0); }); sichern(); einstellungen(); toast("Gewichte übernommen."); };
   $("gStandard").onclick=function(){ D.gewichte=JSON.parse(JSON.stringify(GEWICHTE_STANDARD)); sichern(); einstellungen(); };
@@ -3665,8 +3731,10 @@ function fassungZeigen(v){
 /* Menü am Handy */
 /* Wellen-Hintergrund wie auf systiq.de (wave-bg.js). Ohne WebGL bleibt ein stehendes Punktebild. */
 var wellen=null, hgTimer;
+function thema(t){ document.documentElement.dataset.theme=t; try{ localStorage.setItem("netboard_thema",t); }catch(e){} themaFarbe(); }
+function themaFarbe(){ document.querySelector("meta[name=theme-color]").content=document.documentElement.dataset.theme==="hell"?"#F2F2F7":"#000000"; }
 function hintergrund(){
-  var c=$("bg"); if(!c || wellen || !window.renderWaveBackground) return;
+  var c=$("bg"); if(!c || document.documentElement.dataset.theme || wellen || !window.renderWaveBackground) return;
   if(window.createWaveGL && !c._w){ wellen=window.createWaveGL(c,{spacing:5.5,amplitude:170,intensity:0.45,c1:[0.25,0.49,1.0],drift:0.9,morph:0.09,start:250}); if(wellen) return; }
   var W=window.innerWidth, H=window.innerHeight;
   if(c._w===W && c._h>=H) return;
@@ -3704,6 +3772,7 @@ function start(){
   hilfeAnwenden(); hintergrund(); menueStart();
   window.addEventListener("resize",function(){ clearTimeout(hgTimer); hgTimer=setTimeout(hintergrund,200); });
   $("markeBtn").onclick=function(){ fensterZu(); S.sicht="start"; zeichnen(); };
+  themaFarbe();
   $("einstBtn").onclick=einstellungen;
   alle("[data-neu]",function(b){ b.onclick=function(){ if(b.dataset.neu==="event") eventFormular(null); else personFormular(null,null); }; });
   alle(".ul-knopf[data-ziel]",function(b){ b.onclick=function(){ navGehen(b.dataset.ziel); }; });
