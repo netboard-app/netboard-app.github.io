@@ -39,29 +39,32 @@ var CSS=[
  /* :where hat keine Spezifität, die Farben der App gewinnen immer. Glas kommt über die Variablen der App. */
  ':where([data-k="persoenlich"]){--k:#248A3D}:where([data-k="digital"]){--k:#0A6CD6}:where([data-k="einseitig"]){--k:#C28A00}:where([data-k="neu"]){--k:#8E8E93}',
  ':where(:root[data-theme="dunkel"]) :where([data-k="persoenlich"]){--k:#30D158}:where(:root[data-theme="dunkel"]) :where([data-k="digital"]){--k:#409CFF}:where(:root[data-theme="dunkel"]) :where([data-k="einseitig"]){--k:#FFD60A}',
- '.gh{display:flex;flex-direction:column;gap:8px;color:var(--ink)}',
+ '.gh{position:relative;height:100vh;height:100dvh;overflow:hidden;color:var(--ink)}',
  '.gh-suche,.gh-chip{font:inherit;color:var(--ink);background:var(--glas-klein,linear-gradient(transparent,transparent)),var(--surface);border:1px solid var(--glas-kante,var(--line));box-shadow:var(--glas-licht,0 0 transparent);border-radius:12px}',
- '.gh-suche{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;font-size:16px}',
- '.gh-reihe{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none}',
- '.gh-chip{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer}',
+ '.gh-suche{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;font-size:16px;flex:none}',
+ '.gh-reihe{display:flex;flex-wrap:wrap;gap:6px;flex:none}',
+ '.gh-chip{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer}',
  '.gh-chip[aria-pressed="false"]{opacity:.4}',
  '.gh-chip.an{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}',
  '.gh-oben{display:inline-flex;align-items:center;gap:6px}',
- '@media(max-width:639px){.gh-reihe[data-r="kreise"]{display:grid;grid-template-columns:repeat(4,1fr)}.gh-reihe[data-r="kreise"] .gh-chip{flex-direction:column;justify-content:center;gap:0;min-height:52px;padding:4px 2px;font-size:12px}}',
+ '.gh-reihe[data-r="kreise"]{display:grid;grid-template-columns:1fr 1fr}.gh-reihe[data-r="kreise"] .gh-chip{justify-content:flex-start}',
+ '.gh-titel{margin:6px 0 0;font-size:12px;font-weight:600;color:var(--ink-2)}',
  '.gh-punkt{width:11px;height:11px;border-radius:50%;background:var(--k);flex:none}',
- '.gh-flaeche{position:relative;border:1px solid var(--glas-kante,var(--line));border-radius:16px;overflow:hidden;background:var(--surface);min-height:260px}',
+ '.gh-flaeche{position:absolute;inset:0}',
  '.gh-flaeche canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}',
- '.gh-alles{position:absolute;top:8px;right:8px}',
- '.gh-linien{position:absolute;top:8px;left:8px}',
- '.gh-bsp{position:absolute;left:8px;bottom:8px}',
- '.gh-wahl,.gh-karte{position:absolute;background:var(--glas,var(--paper));-webkit-backdrop-filter:var(--glas-filter,blur(24px));backdrop-filter:var(--glas-filter,blur(24px));border:1px solid var(--glas-kante,var(--line));border-radius:14px;box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}',
- '.gh-wahl{top:60px;left:8px;display:flex;flex-direction:column;gap:6px;padding:8px;z-index:1;max-height:calc(100% - 68px);overflow:auto}',
- '.gh-karte{left:8px;right:8px;bottom:8px;max-width:420px;max-height:46%;overflow:auto;padding:12px 14px;z-index:2}',
+ '.gh-filter,.gh-wahl,.gh-karte{position:absolute;box-sizing:border-box;background:var(--glas,var(--paper));-webkit-backdrop-filter:var(--glas-filter,blur(24px));backdrop-filter:var(--glas-filter,blur(24px));border:1px solid var(--glas-kante,var(--line));box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}',
+ '.gh-filter{display:flex;align-items:center;gap:12px;height:48px;padding:0 18px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:left;border-radius:24px;cursor:pointer;z-index:3}',
+ '.gh-burger{width:18px;height:14px;box-sizing:border-box;border-top:2px solid;border-bottom:2px solid;position:relative}',
+ '.gh-burger::after{content:"";position:absolute;left:0;right:0;top:4px;border-top:2px solid}',
+ '.gh-wahl{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:20px;overflow:auto;z-index:3;max-width:440px;animation:gh-auf .22s ease-out;transform-origin:top}',
+ '@keyframes gh-auf{from{opacity:0;transform:translateY(-10px) scaleY(.92)}}',
+ '@media(prefers-reduced-motion:reduce){.gh-wahl{animation:none}}',
+ '.gh-karte{left:8px;right:8px;max-width:420px;max-height:46%;overflow:auto;padding:12px 14px;z-index:2;border-radius:14px}',
  '.gh-karte b{font-size:17px}.gh-karte small{display:block;color:var(--ink-2);font-size:13px}',
  '.gh-kopf{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}',
  '.gh-label{margin:10px 0 4px;font-size:12px;color:var(--ink-2)}',
  '.gh-namen{display:flex;flex-wrap:wrap;gap:6px}',
- '.gh-leer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink-2);pointer-events:none}',
+ '.gh-leer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--ink-2);pointer-events:none}',
  '.gh [hidden]{display:none}'
 ].join("");
 
@@ -137,19 +140,26 @@ function Gehirn(box,eigene,opts){
   var st=document.getElementById("gh-css"); if(!st){ st=document.createElement("style"); st.id="gh-css"; document.head.appendChild(st); } st.textContent=CSS;
   var arten={thema:true,kennt:true,firma:true,ort:false,event:false}, kreise={persoenlich:true,digital:true,einseitig:true,neu:true};
 
-  box.innerHTML='<div class="gh"><input class="gh-suche" type="search" placeholder="Person oder Thema suchen" aria-label="Person oder Thema suchen">'+
-    '<div class="gh-reihe" data-r="kreise">'+KREISE.map(function(k){ return '<button type="button" class="gh-chip" data-g="'+k[0]+'" aria-pressed="true"><span class="gh-oben"><span class="gh-punkt" data-k="'+k[0]+'"></span><span data-zahl></span></span>'+k[1]+'</button>'; }).join("")+'</div>'+
-    '<div class="gh-reihe" data-r="themen"></div>'+
-    '<div class="gh-flaeche"><canvas aria-label="Netz der Personen"></canvas>'+
-      '<button type="button" class="gh-chip gh-linien" aria-expanded="false">Linien</button>'+
-      '<div class="gh-wahl" hidden>'+ARTEN.map(function(a){ return '<button type="button" class="gh-chip" data-a="'+a[0]+'" aria-pressed="'+arten[a[0]]+'">'+a[1]+'</button>'; }).join("")+'</div>'+
+  var titel=function(t){ return '<div class="gh-titel">'+t+'</div>'; };
+  box.innerHTML='<div class="gh"><div class="gh-flaeche"><canvas aria-label="Netz der Personen"></canvas>'+
+      '<div class="gh-leer" hidden>Noch keine Personen.<br>Unter Filter gibt es „Beispiel ansehen“.</div></div>'+
+    '<button type="button" class="gh-filter" aria-expanded="false"><span class="gh-burger" aria-hidden="true"></span>Filter</button>'+
+    '<div class="gh-wahl" hidden>'+
+      '<input class="gh-suche" type="search" placeholder="Person oder Thema suchen" aria-label="Person oder Thema suchen">'+
+      titel("Gruppen")+
+      '<div class="gh-reihe" data-r="kreise">'+KREISE.map(function(k){ return '<button type="button" class="gh-chip" data-g="'+k[0]+'" aria-pressed="true"><span class="gh-punkt" data-k="'+k[0]+'"></span>'+k[1]+' <span data-zahl></span></button>'; }).join("")+'</div>'+
+      titel("Themen")+'<div class="gh-reihe" data-r="themen"></div>'+
+      titel("Linien zeigen")+'<div class="gh-reihe">'+ARTEN.map(function(a){ return '<button type="button" class="gh-chip" data-a="'+a[0]+'" aria-pressed="'+arten[a[0]]+'">'+a[1]+'</button>'; }).join("")+'</div>'+
+      (opts.ansichten?titel("Andere Ansicht")+'<div class="gh-reihe">'+opts.ansichten.map(function(a){ return '<button type="button" class="gh-chip" data-ansicht="'+a[0]+'">'+a[1]+'</button>'; }).join("")+'</div>':'')+
       '<button type="button" class="gh-chip gh-alles">Alles zeigen</button>'+
       '<button type="button" class="gh-chip gh-bsp" hidden></button>'+
-      '<div class="gh-leer" hidden>Noch keine Personen.</div><div class="gh-karte" hidden></div></div></div>';
+    '</div><div class="gh-karte" hidden></div></div>';
 
   function q(s){ return box.querySelector(s); }
   var flaeche=q(".gh-flaeche"), cv=q("canvas"), c=cv.getContext("2d"),
-      karte=q(".gh-karte"), suche=q(".gh-suche"), themenBox=q('[data-r="themen"]'), bsp=q(".gh-bsp");
+      karte=q(".gh-karte"), suche=q(".gh-suche"), themenBox=q('[data-r="themen"]'), bsp=q(".gh-bsp"),
+      filter=q(".gh-filter"), wahlBox=q(".gh-wahl"), frei0=0, frei1=0;  /* frei0/frei1: sichtbarer Streifen zwischen den Leisten */
+  function menue(auf){ wahlBox.hidden=!auf; filter.setAttribute("aria-expanded",String(auf)); }
   var N={knoten:[],kanten:[],themen:[]}, B=0, H=0, cam={x:0,y:0,s:1}, alpha=0, wahl=null, frage="", farben={}, lauf=0, aus=false, folgen=true;
 
   function farbenLesen(){
@@ -234,8 +244,8 @@ function Gehirn(box,eigene,opts){
     if(!N.knoten.length||!B) return;
     var x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
     N.knoten.forEach(function(n){ var r=n.R||0; x0=Math.min(x0,n.x-r); x1=Math.max(x1,n.x+r); y0=Math.min(y0,n.y-r); y1=Math.max(y1,n.y+r); });
-    cam.s=Math.max(0.1,Math.min(1.6,Math.min((B-20)/(x1-x0||1),(H-96)/(y1-y0||1))));
-    cam.x=B/2-(x0+x1)/2*cam.s; cam.y=H/2+12-(y0+y1)/2*cam.s;
+    cam.s=Math.max(0.1,Math.min(1.6,Math.min((B-20)/(x1-x0||1),(frei1-frei0-20)/(y1-y0||1))));
+    cam.x=B/2-(x0+x1)/2*cam.s; cam.y=(frei0+frei1)/2-(y0+y1)/2*cam.s;
   }
 
   function malen(){
@@ -307,19 +317,24 @@ function Gehirn(box,eigene,opts){
   }
   function anstossen(){ if(!lauf&&!aus) lauf=requestAnimationFrame(bild); }
 
+  /* Netz füllt die ganze Seite. Filterleiste sitzt unter der oberen Leiste der App. */
   function groesse(){
-    var oben=flaeche.getBoundingClientRect().top+window.scrollY;
-    /* unten: Platz, den die App für ihre untere Leiste braucht */
-    flaeche.style.height=Math.max(260,window.innerHeight-oben-(opts.unten?opts.unten():0)-12)+"px";
+    var r=box.getBoundingClientRect(), o=opts.oben?opts.oben():null, u=opts.unten?opts.unten():0;
+    var links=o?o.left-r.left:12, breit=o?o.width:r.width-24, oben=o?o.bottom-r.top+8:12;
+    filter.style.cssText="left:"+links+"px;width:"+breit+"px;top:"+oben+"px";
+    wahlBox.style.left=links+"px"; wahlBox.style.width=breit+"px"; wahlBox.style.top=(oben+56)+"px";
     var dpr=window.devicePixelRatio||1;
     B=flaeche.clientWidth; H=flaeche.clientHeight; cv.width=B*dpr; cv.height=H*dpr;
+    frei0=oben+56; frei1=H-u;
+    wahlBox.style.maxHeight=Math.max(160,frei1-frei0-8)+"px";
+    karte.style.bottom=(u+8)+"px";
     if(folgen) alles();
     anstossen();
   }
 
   function themenZeigen(){
     themenBox.innerHTML=N.themen.map(function(h){ return '<button type="button" class="gh-chip'+(h===wahl?' an':'')+'" data-zu="'+esc(h.id)+'">'+esc(h.name)+' '+h.leute.size+'</button>'; }).join("");
-    themenBox.hidden=!N.themen.length;
+    themenBox.hidden=themenBox.previousSibling.hidden=!N.themen.length;
   }
   function knopf(n,t){ return '<button type="button" class="gh-chip" data-zu="'+esc(n.id)+'">'+(n.hub?'':'<span class="gh-punkt" data-k="'+n.k+'"></span>')+esc(t||n.name)+'</button>'; }
   function karteZeigen(){
@@ -345,8 +360,8 @@ function Gehirn(box,eigene,opts){
     wahl=n||null; themenZeigen(); karteZeigen();
     if(n&&hin){
       folgen=false;
-      cam.s=n.R ? Math.max(0.3,Math.min(1.8,Math.min((B-30)/(2*n.R),H*0.48/(2*n.R)))) : Math.max(cam.s,1);
-      cam.x=B/2-n.x*cam.s; cam.y=H*0.27-n.y*cam.s;
+      cam.s=n.R ? Math.max(0.3,Math.min(1.8,Math.min((B-30)/(2*n.R),(frei1-frei0)*0.48/(2*n.R)))) : Math.max(cam.s,1);
+      cam.x=B/2-n.x*cam.s; cam.y=frei0+(frei1-frei0)*0.27-n.y*cam.s;
     }
     anstossen();
   }
@@ -354,7 +369,7 @@ function Gehirn(box,eigene,opts){
     var b=e.target.closest("button"); if(!b) return;
     if(b.hasAttribute("data-zumachen")) waehlen(null);
     else if(b.hasAttribute("data-oeffnen")) opts.oeffnen(wahl.id);
-    else waehlen(finde(b.dataset.zu),true);
+    else { menue(false); waehlen(finde(b.dataset.zu),true); }
   }
   karte.onclick=klick; themenBox.onclick=klick;
 
@@ -369,7 +384,7 @@ function Gehirn(box,eigene,opts){
   function imHof(p){ return N.themen.filter(function(h){ return Math.hypot(h.ax*cam.s+cam.x-p.x, h.ay*cam.s+cam.y-p.y)<h.R*cam.s; })[0]||null; }
   function zoom(p,f){ var s=Math.max(0.1,Math.min(4,cam.s*f)); f=s/cam.s; cam.x=p.x-(p.x-cam.x)*f; cam.y=p.y-(p.y-cam.y)*f; cam.s=s; folgen=false; anstossen(); }
   cv.onpointerdown=function(e){
-    q(".gh-wahl").hidden=true; q(".gh-linien").setAttribute("aria-expanded","false");
+    menue(false);
     cv.setPointerCapture(e.pointerId); zeiger.set(e.pointerId,ort(e));
     if(zeiger.size===1){ zug=unter(ort(e)); weg=0; } else { if(zug) zug.fest=false; zug=null; weg=99; }
   };
@@ -404,9 +419,10 @@ function Gehirn(box,eigene,opts){
   };
   cv.addEventListener("wheel",function(e){ e.preventDefault(); zoom(ort(e),Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0015))); },{passive:false});
 
-  q(".gh-alles").onclick=function(){ waehlen(null); folgen=true; alles(); anstossen(); };
-  q(".gh-linien").onclick=function(){ var w=q(".gh-wahl"); w.hidden=!w.hidden; this.setAttribute("aria-expanded",String(!w.hidden)); };
-  bsp.onclick=function(){ probe=!probe; D=probe?beispiel():eigene; wahl=null; N.knoten=[]; folgen=true; bauen(); alles(); };
+  q(".gh-alles").onclick=function(){ menue(false); waehlen(null); folgen=true; alles(); anstossen(); };
+  filter.onclick=function(){ var auf=wahlBox.hidden; if(auf) waehlen(null); menue(auf); };
+  box.querySelectorAll("[data-ansicht]").forEach(function(b){ b.onclick=function(){ opts.ansicht(b.dataset.ansicht); }; });
+  bsp.onclick=function(){ menue(false); probe=!probe; D=probe?beispiel():eigene; wahl=null; N.knoten=[]; folgen=true; bauen(); alles(); };
   box.querySelectorAll("[data-g],[data-a]").forEach(function(b){ b.onclick=function(){
     var liste=b.dataset.g?kreise:arten, k=b.dataset.g||b.dataset.a;
     liste[k]=!liste[k]; b.setAttribute("aria-pressed",String(liste[k])); folgen=true; bauen(); alles();
@@ -416,15 +432,14 @@ function Gehirn(box,eigene,opts){
     if(e.key!=="Enter"||!frage) return;
     var passt=N.knoten.filter(function(n){ return n.name.toLowerCase().indexOf(frage)>=0; }),
         n=passt.filter(function(n){ return n.hub==="thema"; })[0]||passt.filter(function(n){ return !n.hub; })[0]||passt[0];
-    if(n){ frage=""; suche.blur(); waehlen(n,true); }
+    if(n){ frage=""; suche.blur(); menue(false); waehlen(n,true); }
   };
 
   var waechter=new MutationObserver(function(){ farbenLesen(); anstossen(); });
   waechter.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   window.addEventListener("resize",groesse);
   var g={ stop:function(){ aus=true; cancelAnimationFrame(lauf); waechter.disconnect(); window.removeEventListener("resize",groesse); } };
-  /* Themenzeile zuerst füllen, sonst stimmt die Höhe der Fläche nicht */
-  farbenLesen(); themenBox.innerHTML='<button type="button" class="gh-chip">…</button>'; groesse(); bauen(); alles(); anstossen();
+  farbenLesen(); groesse(); bauen(); alles(); anstossen();
   return g;
 }
 

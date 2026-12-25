@@ -400,8 +400,12 @@ html[data-theme]{background:var(--paper)}
 :root[data-theme] .panel{background:var(--n-card),var(--n-sheet);border-color:var(--n-line);box-shadow:var(--n-rim),0 30px 70px -20px rgba(0,0,0,.5)}
 :root[data-theme] .scrim{background:rgba(0,0,0,.28)}
 :root[data-theme] :is(.panel-head,.panel-foot){border-color:var(--line-soft)}
-:root[data-theme] .gh-flaeche{background:var(--n-card);border-color:var(--n-line);box-shadow:var(--n-rim),var(--n-drop-s)}
-:root[data-theme] .gh-karte{background:var(--n-card),var(--n-sheet);border-color:var(--n-line);-webkit-backdrop-filter:var(--glas-filter);backdrop-filter:var(--glas-filter)}
+:root[data-theme] .gh-filter{background:var(--n-bar);border-color:var(--n-line);box-shadow:var(--n-rim),var(--n-drop-s)}
+/* Gehirn: die ganze Seite ist das Netz, darüber nur Kopfleiste und Filter */
+body.gehirn-voll main{max-width:none;padding:0}
+body.gehirn-voll main>section{max-width:none}
+body.gehirn-voll .neu-zeile{display:none}
+:root[data-theme] :is(.gh-karte,.gh-wahl){background:var(--n-card),var(--n-sheet);border-color:var(--n-line);-webkit-backdrop-filter:var(--glas-filter);backdrop-filter:var(--glas-filter)}
 /* Knöpfe */
 :root[data-theme] :is(.btn,.btn:hover,.kat,.rund){background:var(--n-tile);border-color:var(--n-line);box-shadow:var(--n-tile-shadow),var(--n-drop-s);color:var(--ink)}
 :root[data-theme] :is(.btn,.kat,.rund):hover{background:var(--n-tile-h)}
@@ -925,6 +929,7 @@ function zeichnen(){
   $("sicht-clubs").hidden = S.sicht!=="clubs" && S.sicht!=="betriebe";
   $("sicht-post").hidden = S.sicht!=="post";
   seitenleisteZeichnen();
+  if(S.sicht!=="personen") document.body.classList.remove("gehirn-voll");
   var schl=S.sicht+(S.sicht==="event"?S.eventId:(S.sicht==="clubs"?(S.clubId||S.clubTab):""));
   if(S.letzteSicht!==schl){ S.letzteSicht=schl; window.scrollTo(0,0); }
   if(S.sicht==="start") zeichneStart();
@@ -1720,14 +1725,21 @@ var GEHIRN=null;
 function zeichnePersonen(){
   if(GEHIRN){ GEHIRN.stop(); GEHIRN=null; }
   var box=$("sicht-personen"), t=S.netzTab||"gehirn";
+  document.body.classList.toggle("gehirn-voll",t==="gehirn");
+  if(t==="gehirn"){
+    box.innerHTML='<div id="netzInhalt"></div>'; window.scrollTo(0,0);
+    GEHIRN=Gehirn($("netzInhalt"),D,{kreisVon:kreisVon, oeffnen:function(id){ profil(id,null); },
+      oben:function(){ return document.querySelector("header.kopf").getBoundingClientRect(); },
+      unten:function(){ var l=$("leiste").getBoundingClientRect(); return l.top>window.innerHeight/2 ? window.innerHeight-l.top : 0; },
+      ansichten:[["kontakte","Kontakte"],["hilfe","Wer hilft?"],["kennen","Kennenlernen"]], ansicht:function(a){ S.netzTab=a; zeichnePersonen(); }});
+    return;
+  }
   box.innerHTML='<h2 style="font-size:22px">Netzwerk</h2><p class="hint" style="margin:2px 0 12px">'+plural(D.personen.length,"Person","Personen")+' aus allen Events und Recherchen.</p>'+
     '<div class="modus" id="netzTabs" style="margin-bottom:14px"><button data-nt="gehirn">Gehirn</button><button data-nt="kontakte">Kontakte</button><button data-nt="hilfe">Wer hilft?</button><button data-nt="kennen">Kennenlernen</button></div>'+
     '<div id="netzInhalt"></div>';
   alle("#netzTabs button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.nt===t)); b.onclick=function(){ S.netzTab=b.dataset.nt; zeichnePersonen(); }; },box);
-  if(!D.personen.length && t!=="gehirn"){ $("netzInhalt").innerHTML='<div class="leer">Noch keine Personen. Sie kommen über die Recherche oder von Hand in einem Event dazu.</div>'; return; }
-  if(t==="gehirn") GEHIRN=Gehirn($("netzInhalt"),D,{kreisVon:kreisVon, oeffnen:function(id){ profil(id,null); },
-    unten:function(){ var l=$("leiste").getBoundingClientRect(); return l.top>window.innerHeight/2 ? window.innerHeight-l.top : 0; }});
-  else if(t==="hilfe") netzHilfe(); else if(t==="kennen") netzKennen(); else netzKontakte();
+  if(!D.personen.length){ $("netzInhalt").innerHTML='<div class="leer">Noch keine Personen. Sie kommen über die Recherche oder von Hand in einem Event dazu.</div>'; return; }
+  if(t==="hilfe") netzHilfe(); else if(t==="kennen") netzKennen(); else netzKontakte();
 }
 function profilVerdrahten(box){ alle("[data-prof]",function(b){ b.onclick=function(){ profil(b.dataset.prof,null); }; },box); }
 
