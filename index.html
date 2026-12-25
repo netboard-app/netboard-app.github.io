@@ -2165,7 +2165,8 @@ var SUCHSCHLUESSEL="netboard_suchschluessel";
 var QUELLEN={
   linkedin:{ art:"LinkedIn", domain:"linkedin.com", profil:/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/[^\/?#]+/i },
   instagram:{ art:"Instagram", domain:"instagram.com", profil:/^https:\/\/(www\.)?instagram\.com\/(?!p\/|reel\/|reels\/|explore\/|stories\/|tv\/)[\w.]+\/?($|\?)/i },
-  facebook:{ art:"Facebook", domain:"facebook.com", profil:/^https:\/\/([a-z-]+\.)?facebook\.com\/(people\/[^\/?#]+\/\d+|(?!groups|events|watch|marketplace|share|story|photo|posts|pages|public|login|reel)[\w.\-]+)\/?($|\?)/i }
+  facebook:{ art:"Facebook", domain:"facebook.com", profil:/^https:\/\/([a-z-]+\.)?facebook\.com\/(people\/[^\/?#]+\/\d+|(?!groups|events|watch|marketplace|share|story|photo|posts|pages|public|login|reel)[\w.\-]+)\/?($|\?)/i },
+  xing:{ art:"Xing", domain:"xing.com", profil:/^https:\/\/(www\.)?xing\.com\/profile\/[^\/?#]+/i }
 };
 var SUCHDIENST={ name:"Tavily", seite:"https://app.tavily.com",
   suchen:function(anfrage,domains,key){
@@ -2250,9 +2251,9 @@ function angabeUebernehmen(x,titel,b){
   if(b.firma && (feld==="position" || !x.p.firma)) x.p.firma=b.firma;
 }
 function trefferPerson(t,quelle){
-  var titel=trefferTitel(t).replace(/\s*[|•·]\s*(LinkedIn|Instagram|Facebook|linkedin\.com|instagram\.com|facebook\.com).*$/i,"").replace(/\s*\(@[^)]*\).*$/,"");
+  var titel=trefferTitel(t).replace(/\s*[|•·]\s*(LinkedIn|Instagram|Facebook|XING|linkedin\.com|instagram\.com|facebook\.com|xing\.com).*$/i,"").replace(/\s*\(@[^)]*\).*$/,"");
   var teile=titel.split(/\s+[-–|]\s+/);
-  return { name:(teile[0]||"").trim(), position:quelle==="linkedin"?(teile[1]||"").trim():"", firma:(quelle==="linkedin"?teile.slice(2):teile.slice(1)).join(" ").trim() };
+  return { name:(teile[0]||"").trim(), position:/linkedin|xing/.test(quelle)?(teile[1]||"").trim():"", firma:(/linkedin|xing/.test(quelle)?teile.slice(2):teile.slice(1)).join(" ").trim() };
 }
 function profilTreffer(liste_,quelle){
   return liste_.filter(function(t){ return QUELLEN[quelle].profil.test(t.url) || /^https:\/\/example\.com\//.test(t.url); })
