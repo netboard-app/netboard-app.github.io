@@ -343,9 +343,9 @@ body.gesperrt .leiste,body.gesperrt header.kopf,body.gesperrt main{display:none!
   background:var(--glas-bg),rgba(10,11,16,.8);-webkit-backdrop-filter:var(--glas-filter);backdrop-filter:var(--glas-filter);box-shadow:var(--glas-licht),var(--glas-schatten)}
 .fassung span{flex:1;font-size:14px;font-weight:600}
 @media (min-width:901px){ .toast{bottom:28px} .fassung{left:auto;right:20px;bottom:20px;width:min(460px,calc(100% - 40px))} }
-/* sechs Menüpunkte am Handy */
-@media (max-width:430px){ .leiste{gap:0;padding:5px 3px} .ul-knopf{padding-inline:0;font-size:10.5px;letter-spacing:-.01em} }
-@media (max-width:360px){ .ul-knopf{font-size:10px} }
+/* sieben Menüpunkte am Handy: nichts darf abgeschnitten sein */
+@media (max-width:430px){ .leiste{gap:0;padding:5px 2px;left:8px;right:8px} .ul-knopf{flex:1 1 auto;padding-inline:0;font-size:10px;letter-spacing:-.02em} }
+@media (max-width:360px){ .leiste{left:4px;right:4px} .ul-knopf{font-size:9px} }
 /* ---- Hell und Dunkel als Glas, gleiches Rezept wie in der Systiq-App ("neutrales Glas"). Schalter in den Einstellungen.
    Listenkarten haben bewusst keinen Weichzeichner: auf dem ruhigen Verlauf sieht man ihn nicht, bei Hunderten Einträgen bremst er. ---- */
 :root[data-theme="hell"]{color-scheme:light;
@@ -502,6 +502,7 @@ main:has(#sicht-suchen:not([hidden])) .neu-zeile{display:none}
   <section id="sicht-suchen" hidden></section>
   <section id="sicht-event" hidden></section>
   <section id="sicht-personen" hidden></section>
+  <section id="sicht-gehirn" hidden></section>
   <section id="sicht-clubs" hidden></section>
   <section id="sicht-post" hidden></section>
 </main>
@@ -510,6 +511,7 @@ main:has(#sicht-suchen:not([hidden])) .neu-zeile{display:none}
   <button class="sb-marke" id="sbMarke" type="button" aria-label="Menü" aria-expanded="false"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><img class="logo" src="logo.svg" alt="Network" width="153" height="17"><span class="seite" id="sbSeite"></span></button>
   <button class="ul-knopf" data-ziel="start"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Start</span></button>
   <button class="ul-knopf" data-ziel="suchen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Suchen</span></button>
+  <button class="ul-knopf" data-ziel="gehirn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="17" r="2.2"/><circle cx="19" cy="17" r="2.2"/><path d="M11 7l-5 8M13 7l5 8M7.5 17h9"/></svg><span>Gehirn</span></button>
   <button class="ul-knopf" data-ziel="personen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.6-.5 4.6 1 5 4.3"/></svg><span>Netzwerk</span></button>
   <button class="ul-knopf" data-ziel="post"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Post</span></button>
   <button class="ul-knopf" data-ziel="clubs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.1-7 10-4-1.9-7-5.4-7-10V6z"/></svg><span>Clubs</span></button>
@@ -944,15 +946,18 @@ function zeichnen(){
   $("sicht-event").hidden = S.sicht!=="event";
   $("sicht-suchen").hidden = S.sicht!=="suchen";
   $("sicht-personen").hidden = S.sicht!=="personen";
+  $("sicht-gehirn").hidden = S.sicht!=="gehirn";
   $("sicht-clubs").hidden = S.sicht!=="clubs" && S.sicht!=="betriebe";
   $("sicht-post").hidden = S.sicht!=="post";
   seitenleisteZeichnen();
-  if(S.sicht!=="personen") document.body.classList.remove("gehirn-voll");
+  document.body.classList.toggle("gehirn-voll",S.sicht==="gehirn");
+  if(GEHIRN){ GEHIRN.stop(); GEHIRN=null; $("sicht-gehirn").innerHTML=""; }
   var schl=S.sicht+(S.sicht==="event"?S.eventId:(S.sicht==="clubs"?(S.clubId||S.clubTab):""));
   if(S.letzteSicht!==schl){ S.letzteSicht=schl; window.scrollTo(0,0); }
   if(S.sicht==="start") zeichneStart();
   else if(S.sicht==="event") zeichneEvent();
   else if(S.sicht==="suchen") zeichneSuchen();
+  else if(S.sicht==="gehirn") zeichneGehirn();
   else if(S.sicht==="clubs") zeichneClubs();
   else if(S.sicht==="betriebe") zeichneBetriebe();
   else if(S.sicht==="post") zeichnePost();
@@ -1739,22 +1744,17 @@ function sortieren(l){
   });
 }
 
-/* ---------------- Netzwerk: vier Bereiche ---------------- */
 var GEHIRN=null;
+function zeichneGehirn(){
+  GEHIRN=Gehirn($("sicht-gehirn"),D,{kreisVon:kreisVon, oeffnen:function(id){ profil(id,null); },
+    oben:function(){ return document.querySelector("header.kopf").getBoundingClientRect(); },
+    unten:function(){ var l=$("leiste").getBoundingClientRect(); return l.top>window.innerHeight/2 ? window.innerHeight-l.top : 0; }});
+}
+/* ---------------- Netzwerk: drei Bereiche ---------------- */
 function zeichnePersonen(){
-  if(GEHIRN){ GEHIRN.stop(); GEHIRN=null; }
-  var box=$("sicht-personen"), t=S.netzTab||"gehirn";
-  document.body.classList.toggle("gehirn-voll",t==="gehirn");
-  if(t==="gehirn"){
-    box.innerHTML='<div id="netzInhalt"></div>'; window.scrollTo(0,0);
-    GEHIRN=Gehirn($("netzInhalt"),D,{kreisVon:kreisVon, oeffnen:function(id){ profil(id,null); },
-      oben:function(){ return document.querySelector("header.kopf").getBoundingClientRect(); },
-      unten:function(){ var l=$("leiste").getBoundingClientRect(); return l.top>window.innerHeight/2 ? window.innerHeight-l.top : 0; },
-      ansichten:[["kontakte","Kontakte"],["hilfe","Wer hilft?"],["kennen","Kennenlernen"]], ansicht:function(a){ S.netzTab=a; zeichnePersonen(); }});
-    return;
-  }
+  var box=$("sicht-personen"), t=S.netzTab||"kontakte";
   box.innerHTML='<h2 style="font-size:22px">Netzwerk</h2><p class="hint" style="margin:2px 0 12px">'+plural(D.personen.length,"Person","Personen")+' aus allen Events und Recherchen.</p>'+
-    '<div class="modus" id="netzTabs" style="margin-bottom:14px"><button data-nt="gehirn">Gehirn</button><button data-nt="kontakte">Kontakte</button><button data-nt="hilfe">Wer hilft?</button><button data-nt="kennen">Kennenlernen</button></div>'+
+    '<div class="modus" id="netzTabs" style="margin-bottom:14px"><button data-nt="kontakte">Kontakte</button><button data-nt="hilfe">Wer hilft?</button><button data-nt="kennen">Kennenlernen</button></div>'+
     '<div id="netzInhalt"></div>';
   alle("#netzTabs button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.nt===t)); b.onclick=function(){ S.netzTab=b.dataset.nt; zeichnePersonen(); }; },box);
   if(!D.personen.length){ $("netzInhalt").innerHTML='<div class="leer">Noch keine Personen. Sie kommen über die Recherche oder von Hand in einem Event dazu.</div>'; return; }
