@@ -52,14 +52,14 @@ var CSS=[
  '.gh-punkt{width:11px;height:11px;border-radius:50%;background:var(--k);flex:none}',
  '.gh-flaeche{position:absolute;inset:0}',
  '.gh-flaeche canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}',
- '.gh-filter,.gh-wahl,.gh-karte{position:absolute;box-sizing:border-box;background:var(--glas,var(--paper));-webkit-backdrop-filter:var(--glas-filter,blur(24px));backdrop-filter:var(--glas-filter,blur(24px));border:1px solid var(--glas-kante,var(--line));box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}',
- '.gh-filter{display:flex;align-items:center;gap:8px;height:52px;padding:0 6px;border-radius:26px;z-index:3}',
+ '.gh-filter,.gh-karte{position:absolute;box-sizing:border-box;background:var(--glas,var(--paper));-webkit-backdrop-filter:var(--glas-filter,blur(24px));backdrop-filter:var(--glas-filter,blur(24px));border:1px solid var(--glas-kante,var(--line));box-shadow:0 10px 30px -10px rgba(0,0,0,.35)}',
+ '.gh-filter{display:flex;flex-direction:column;overflow:hidden;border-radius:26px;z-index:3}',
+ '.gh-zeile{display:flex;flex:none;align-items:center;gap:8px;height:50px;padding:0 6px}',
  '.gh-knopf{flex:none;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:none;border:0;cursor:pointer}',
  '.gh-burger{width:18px;height:14px;box-sizing:border-box;border-top:2px solid;border-bottom:2px solid;position:relative}',
  '.gh-burger::after{content:"";position:absolute;left:0;right:0;top:4px;border-top:2px solid}',
- '.gh-wahl{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:20px;overflow:auto;z-index:3;max-width:440px;animation:gh-auf .22s ease-out;transform-origin:top}',
- '@keyframes gh-auf{from{opacity:0;transform:translateY(-10px) scaleY(.92)}}',
- '@media(prefers-reduced-motion:reduce){.gh-wahl{animation:none}}',
+ '.gh-wahl{display:flex;flex-direction:column;gap:8px;padding:4px 12px 14px;overflow:auto;min-height:0}',
+ '@media(min-width:640px){.gh-reihe[data-r="kreise"]{grid-template-columns:repeat(4,1fr)}}',
  '.gh-karte{left:8px;right:8px;max-width:420px;max-height:46%;overflow:auto;padding:12px 14px;z-index:2;border-radius:14px}',
  '.gh-karte b{font-size:17px}.gh-karte small{display:block;color:var(--ink-2);font-size:13px}',
  '.gh-kopf{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}',
@@ -144,7 +144,7 @@ function Gehirn(box,eigene,opts){
   var titel=function(t){ return '<div class="gh-titel">'+t+'</div>'; };
   box.innerHTML='<div class="gh"><div class="gh-flaeche"><canvas aria-label="Netz der Personen"></canvas>'+
       '<div class="gh-leer" hidden>Noch keine Personen.<br>Unter Filter gibt es „Beispiel ansehen“.</div></div>'+
-    '<div class="gh-filter"><button type="button" class="gh-knopf" aria-expanded="false"><span class="gh-burger" aria-hidden="true"></span>Filter</button>'+
+    '<div class="gh-filter"><div class="gh-zeile"><button type="button" class="gh-knopf" aria-expanded="false"><span class="gh-burger" aria-hidden="true"></span>Filter</button>'+
     '<input class="gh-suche" type="search" placeholder="Suchen" aria-label="Person oder Thema suchen"></div>'+
     '<div class="gh-wahl" hidden>'+
       titel("Gruppen")+
@@ -153,13 +153,23 @@ function Gehirn(box,eigene,opts){
       titel("Linien zeigen")+'<div class="gh-reihe">'+ARTEN.map(function(a){ return '<button type="button" class="gh-chip" data-a="'+a[0]+'" aria-pressed="'+arten[a[0]]+'">'+a[1]+'</button>'; }).join("")+'</div>'+
       '<button type="button" class="gh-chip gh-alles">Alles zeigen</button>'+
       '<button type="button" class="gh-chip gh-bsp" hidden></button>'+
-    '</div><div class="gh-karte" hidden></div></div>';
+    '</div></div><div class="gh-karte" hidden></div></div>';
 
   function q(s){ return box.querySelector(s); }
   var flaeche=q(".gh-flaeche"), cv=q("canvas"), c=cv.getContext("2d"),
       karte=q(".gh-karte"), suche=q(".gh-suche"), themenBox=q('[data-r="themen"]'), bsp=q(".gh-bsp"),
       filter=q(".gh-knopf"), wahlBox=q(".gh-wahl"), frei0=0, frei1=0;  /* frei0/frei1: sichtbarer Streifen zwischen den Leisten */
-  function menue(auf){ wahlBox.hidden=!auf; filter.setAttribute("aria-expanded",String(auf)); }
+  /* Leiste fährt auf und zu wie die Menü-Pille oben. */
+  var leiste=q(".gh-filter"), zug_=null, ruhig=window.matchMedia("(prefers-reduced-motion:reduce)");
+  function menue(auf){
+    if(auf===(filter.getAttribute("aria-expanded")==="true")) return;
+    filter.setAttribute("aria-expanded",String(auf));
+    var von=leiste.offsetHeight; if(zug_) zug_.cancel(); zug_=null;
+    if(ruhig.matches||!leiste.animate){ wahlBox.hidden=!auf; return; }
+    if(auf) wahlBox.hidden=false;
+    zug_=leiste.animate([{height:von+"px"},{height:(auf?leiste.offsetHeight:52)+"px"}],{duration:auf?380:260,easing:auf?"cubic-bezier(.22,1,.36,1)":"cubic-bezier(.4,0,.2,1)",fill:auf?"none":"forwards"});
+    if(!auf) zug_.onfinish=function(){ wahlBox.hidden=true; zug_.cancel(); zug_=null; };
+  }
   var N={knoten:[],kanten:[],themen:[],netz:[]}, B=0, H=0, cam={x:0,y:0,s:1}, alpha=0, wahl=null, frage="", farben={}, lauf=0, aus=false, folgen=true;
 
   function farbenLesen(){
@@ -341,15 +351,13 @@ function Gehirn(box,eigene,opts){
   /* Netz füllt die ganze Seite. Filterleiste sitzt unter der oberen Leiste der App. */
   function groesse(){
     var r=box.getBoundingClientRect(), o=opts.oben?opts.oben():null, u=opts.unten?opts.unten():0;
-    var links=o?o.left-r.left:12, breit=o?o.width:r.width-24, oben=o?o.bottom-r.top+8:12;
-    /* Leiste mit Filter und Suche, mittig: am Rechner gut halb so breit wie oben, am Handy ganz. */
-    var bw=Math.min(breit,Math.max(breit/2,420)), x=links+(breit-bw)/2;
-    q(".gh-filter").style.cssText="left:"+x+"px;width:"+bw+"px;top:"+oben+"px";
-    wahlBox.style.left=x+"px"; wahlBox.style.width=Math.min(440,bw)+"px"; wahlBox.style.top=(oben+60)+"px";
+    var links=o?o.left-r.left:12, breit=o?o.width:r.width-24, oben=o?o.bottom-r.top+4:12;
+    /* Leiste mit Filter und Suche: direkt unter der oberen Leiste und so breit wie diese. */
+    leiste.style.cssText="left:"+links+"px;width:"+breit+"px;top:"+oben+"px";
     var dpr=window.devicePixelRatio||1;
     B=flaeche.clientWidth; H=flaeche.clientHeight; cv.width=B*dpr; cv.height=H*dpr;
     frei0=oben+60; frei1=H-u;
-    wahlBox.style.maxHeight=Math.max(160,frei1-frei0-8)+"px";
+    leiste.style.maxHeight=Math.max(220,frei1-oben-8)+"px";
     karte.style.bottom=(u+8)+"px";
     if(folgen) alles();
     anstossen();
@@ -441,7 +449,7 @@ function Gehirn(box,eigene,opts){
   cv.addEventListener("wheel",function(e){ e.preventDefault(); zoom(ort(e),Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0015))); },{passive:false});
 
   q(".gh-alles").onclick=function(){ menue(false); waehlen(null); folgen=true; alles(); anstossen(); };
-  filter.onclick=function(){ var auf=wahlBox.hidden; if(auf) waehlen(null); menue(auf); };
+  filter.onclick=function(){ var auf=filter.getAttribute("aria-expanded")!=="true"; if(auf) waehlen(null); menue(auf); };
   bsp.onclick=function(){ menue(false); probe=!probe; D=probe?beispiel():eigene; wahl=null; N.knoten=[]; folgen=true; bauen(); alles(); };
   box.querySelectorAll("[data-g],[data-a]").forEach(function(b){ b.onclick=function(){
     var liste=b.dataset.g?kreise:arten, k=b.dataset.g||b.dataset.a;
