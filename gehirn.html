@@ -26,22 +26,6 @@ p{margin:0 0 8px;color:var(--ink-2);font-size:13px}
 <script>
 /* Probeseite: zeigt die Testdaten der Netboard-Kopie (gleiche Adresse) oder ausgedachte Beispiele. */
 (function(){
-  function beispiele(){
-    var vor="Anna Bernd Clara David Eva Frank Gerd Hanna Ingo Jana Kai Lea Mert Nina Olaf Pia Rico Sara Timo Uta Vera Wim Yara Zeno".split(" "),
-        nach="Muster Probe Test Vorlage Fiktiv Erfunden Annahme Platzhalter".split(" "),
-        firmen=["Muster Projektbau","Beispiel-Bank","Probe Architekten","Testbau Software","Wohnbau Vorlage","Fiktiv-Sparkasse"],
-        branchen=["Immobilien","Finanzen","Bau","Software","Pflege"], orte=["Dortmund","Bochum","Essen","Münster","Hamm"],
-        kreise=["persoenlich","digital","einseitig","neu","neu","persoenlich","neu"];
-    var D={personen:[],events:[{id:"e1",name:"Golfabend"},{id:"e2",name:"Immobilien-Abend"}],einladungen:[],verbindungen:[]};
-    for(var i=0;i<48;i++){
-      D.personen.push({id:"p"+i, name:vor[i%vor.length]+" "+nach[(i*3+Math.floor(i/8))%nach.length], kreis:kreise[(i*5)%7],
-        firma:i%3?"":firmen[(i/3)%firmen.length|0], branche:branchen[(i*i+i)%11%5], ort:i%4===3?"":orte[(i*7)%11%5]});
-      if(i%6===1) D.einladungen.push({eventId:"e1",personId:"p"+i,status:"erschienen"});
-      if(i%5===2) D.einladungen.push({eventId:"e2",personId:"p"+i,status:"eingeladen"});
-      if(i%4===0&&i) D.verbindungen.push({a:"p"+i,b:"p"+((i*7)%48),art:i%8?"vorgestellt":"geschaeft"});
-    }
-    return D;
-  }
   var echt=null;
   try{ var roh=JSON.parse(localStorage.getItem("netboard_kopie_daten")); if(roh&&roh.personen&&roh.personen.length) echt=roh; }catch(e){}
   var zeigeEcht=!!echt, g=null, knopf=document.getElementById("quelle");
@@ -49,7 +33,7 @@ p{margin:0 0 8px;color:var(--ink-2);font-size:13px}
     if(g) g.stop();
     knopf.hidden=!echt; knopf.textContent=zeigeEcht?"Beispiele zeigen":"Testdaten zeigen";
     document.getElementById("hinweis").textContent=zeigeEcht?"Testdaten aus der Netboard-Kopie.":"Ausgedachte Beispielpersonen.";
-    g=Gehirn(document.getElementById("box"), zeigeEcht?echt:beispiele(), {});
+    g=Gehirn(document.getElementById("box"), zeigeEcht?echt:Gehirn.beispiel(), {});
   }
   knopf.onclick=function(){ zeigeEcht=!zeigeEcht; zeigen(); };
   document.getElementById("thema").onclick=function(){

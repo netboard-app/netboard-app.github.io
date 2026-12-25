@@ -1719,12 +1719,12 @@ function sortieren(l){
 var GEHIRN=null;
 function zeichnePersonen(){
   if(GEHIRN){ GEHIRN.stop(); GEHIRN=null; }
-  var box=$("sicht-personen"), t=S.netzTab||"kontakte";
+  var box=$("sicht-personen"), t=S.netzTab||"gehirn";
   box.innerHTML='<h2 style="font-size:22px">Netzwerk</h2><p class="hint" style="margin:2px 0 12px">'+plural(D.personen.length,"Person","Personen")+' aus allen Events und Recherchen.</p>'+
-    '<div class="modus" id="netzTabs" style="margin-bottom:14px"><button data-nt="kontakte">Kontakte</button><button data-nt="hilfe">Wer hilft?</button><button data-nt="kennen">Kennenlernen</button><button data-nt="gehirn">Gehirn</button></div>'+
+    '<div class="modus" id="netzTabs" style="margin-bottom:14px"><button data-nt="gehirn">Gehirn</button><button data-nt="kontakte">Kontakte</button><button data-nt="hilfe">Wer hilft?</button><button data-nt="kennen">Kennenlernen</button></div>'+
     '<div id="netzInhalt"></div>';
   alle("#netzTabs button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.nt===t)); b.onclick=function(){ S.netzTab=b.dataset.nt; zeichnePersonen(); }; },box);
-  if(!D.personen.length){ $("netzInhalt").innerHTML='<div class="leer">Noch keine Personen. Sie kommen über die Recherche oder von Hand in einem Event dazu.</div>'; return; }
+  if(!D.personen.length && t!=="gehirn"){ $("netzInhalt").innerHTML='<div class="leer">Noch keine Personen. Sie kommen über die Recherche oder von Hand in einem Event dazu.</div>'; return; }
   if(t==="gehirn") GEHIRN=Gehirn($("netzInhalt"),D,{kreisVon:kreisVon, oeffnen:function(id){ profil(id,null); },
     unten:function(){ var l=$("leiste").getBoundingClientRect(); return l.top>window.innerHeight/2 ? window.innerHeight-l.top : 0; }});
   else if(t==="hilfe") netzHilfe(); else if(t==="kennen") netzKennen(); else netzKontakte();
