@@ -403,6 +403,24 @@ body.gesperrt .leiste,body.gesperrt header.kopf,body.gesperrt main{display:none!
   :root[data-theme] .sb-marke .seite{color:var(--ink-2)}
 }
 :root[data-theme="hell"] .logo{filter:brightness(0)}
+/* Vier Gruppen. Farbe nie ohne Wort. */
+[data-k="persoenlich"]{--k:#248A3D}
+[data-k="digital"]{--k:#0A6CD6}
+[data-k="einseitig"]{--k:#C28A00}
+[data-k="neu"]{--k:#8E8E93}
+:root[data-theme="dunkel"] [data-k="persoenlich"]{--k:#30D158}
+:root[data-theme="dunkel"] [data-k="digital"]{--k:#409CFF}
+:root[data-theme="dunkel"] [data-k="einseitig"]{--k:#FFD60A}
+.kreis{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1.4;color:inherit;white-space:nowrap}
+.kreis::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--k);flex:none}
+.avatar[data-k]{box-shadow:0 0 0 3px var(--k)}
+#kreisFilter [aria-pressed="true"] .kreis::before{box-shadow:0 0 0 2px #fff}
+#kreisFilter{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px;overflow:visible}
+.kreiswahl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kreiswahl button{display:flex;flex-direction:column;gap:2px;text-align:left;align-content:start;min-height:64px;padding:10px 12px;border-radius:var(--radius);border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.kreiswahl b::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--k);margin-right:7px}
+.kreiswahl small{color:var(--ink-2);font-size:12px;line-height:1.3}
+.kreiswahl button[aria-pressed="true"]{border-color:var(--k);background:color-mix(in srgb,var(--k) 16%,var(--surface))}
 </style>
 </head>
 <body class="gesperrt">
@@ -1053,11 +1071,12 @@ function kandKarte(p,e,x){
   else if(x.status==="aussortiert") knoepfe='<button class="btn klein" data-zurueck="'+esc(p.id)+'">Zurückholen</button><button class="btn klein" data-prof="'+esc(p.id)+'">Profil</button>';
   else knoepfe=chip(x.status)+'<button class="btn klein" data-prof="'+esc(p.id)+'">Profil</button>';
   return '<div class="kand">'+
-    '<div class="kand-kopf"><span class="avatar" style="width:40px;height:40px;font-size:14px">'+esc(initialen(p.name))+'</span>'+
+    '<div class="kand-kopf"><span class="avatar" data-k="'+kreisVon(p)+'" style="width:40px;height:40px;font-size:14px">'+esc(initialen(p.name))+'</span>'+
       '<div class="wer"><b>'+esc(p.name)+'</b><small>'+esc([p.position,p.firma].filter(Boolean).join(" · ")||"Position unbekannt")+'</small>'+
       '<small style="color:var(--ink-3)">'+esc([p.rolle?("Rolle: "+p.rolle):"",p.ort].filter(Boolean).join(" · "))+'</small></div>'+
       '<div class="gesamt">'+(g.wert===null?'–':g.wert)+'<small>Passung</small></div></div>'+
     '<div class="balken" style="height:6px;border-radius:3px;margin:0" title="Gesamtpassung, Einzelwerte im Profil"><i style="width:'+(g.wert||0)+'%"></i></div>'+
+    '<div class="tags">'+kreisChip(p)+'</div>'+
     heilHinweis(p)+amtsHinweis(p)+
     (f?'<p class="warum"><b>'+esc(f.verbindung||"Verbindung")+':</b> '+esc(f.name)+(f.verbindungText?', '+esc(f.verbindungText):'')+'</p>'+
       (f.kooperationsidee?'<p class="warum"><b>Idee:</b> '+esc(f.kooperationsidee)+'</p>':''):'')+
@@ -1125,7 +1144,7 @@ function ausNetzwerk(e){
     '<p class="hint" style="margin:0">Personen aus früheren Events, die bei diesem noch nicht dabei sind. Antippen nimmt sie als Vorschlag auf.</p>'+
     (rest.length?'<div class="liste">'+rest.map(function(r){
       var b=bilanz(r.p);
-      return '<button class="karte" data-auf="'+esc(r.p.id)+'"><span><b>'+esc(r.p.name)+'</b><small>'+esc(r.p.rolle||r.p.position||"")+' · '+b.einladungen+' eingeladen, '+b.teilnahmen+' dabei'+(b.erneut?' · erneut einladen':'')+'</small></span><span class="rechts">'+(r.g===null?'–':r.g)+'</span></button>';
+      return '<button class="karte" data-auf="'+esc(r.p.id)+'"><span><b>'+esc(r.p.name)+'</b><small>'+esc(r.p.rolle||r.p.position||"")+' · '+b.einladungen+' eingeladen, '+b.teilnahmen+' dabei'+(b.erneut?' · erneut einladen':'')+'</small>'+kreisChip(r.p)+'</span><span class="rechts">'+(r.g===null?'–':r.g)+'</span></button>';
     }).join("")+'</div>':'<div class="leer">Alle bekannten Personen sind schon in diesem Event.</div>'));
   alle("[data-auf]",function(b){ b.onclick=function(){ zurEvent(e.id,b.dataset.auf,"vorgeschlagen"); b.remove(); speicher.sichern(D); zeichnen(); toast("Als Vorschlag aufgenommen."); }; });
 }
@@ -1621,11 +1640,31 @@ function wunschFenster(e0,text,befehl){
   };
 }
 
+/* Vier Gruppen: wie gut kennt man sich? Gespeichert in p.kreis. Fehlt es: erschienen zählt als persönlich, sonst neu.
+   Überall (auch in der Netzansicht) über kreisVon(p) lesen, nie p.kreis direkt. */
+var KREISE=[
+  {k:"persoenlich",t:"Persönlich",frage:"Schon getroffen"},
+  {k:"digital",t:"Digital",frage:"Geschrieben oder telefoniert, nie getroffen"},
+  {k:"einseitig",t:"Einseitig",frage:"Ich kenne die Person, sie mich nicht"},
+  {k:"neu",t:"Neu",frage:"Nur gefunden oder Kontaktdaten"}
+];
+function kreisInfo(k){ return KREISE.filter(function(g){ return g.k===k; })[0]; }
+function kreisVon(p){
+  if(kreisInfo(p.kreis)) return p.kreis;
+  return D.einladungen.some(function(x){ return x.personId===p.id && x.status==="erschienen"; }) ? "persoenlich" : "neu";
+}
+function kreisChip(p){ var k=kreisVon(p); return '<span class="kreis" data-k="'+k+'">'+kreisInfo(k).t+'</span>'; }
+function kreisWahl(p){
+  var k=kreisVon(p);
+  return '<div><div class="sec-label" style="margin-top:0">Wie gut kennt ihr euch?</div><div class="kreiswahl">'+KREISE.map(function(g){
+    return '<button type="button" data-kreis="'+g.k+'" data-k="'+g.k+'" aria-pressed="'+(g.k===k)+'"><b>'+g.t+'</b><small>'+g.frage+'</small></button>'; }).join("")+'</div></div>';
+}
+
 function personKarte(p){
   var b=bilanz(p), k=letzterKontakt(p);
-  var marken=[wichtigChip(p), erreichbar(p)?'<span class="chip ok">erreichbar</span>':'', b.wertvoll?'<span class="chip ok">wertvoll</span>':'', b.nichtErneut?'<span class="chip bad">nicht erneut</span>':''].join("");
-  return '<button class="karte" data-prof="'+esc(p.id)+'"><span class="avatar">'+esc(initialen(p.name))+'</span><span style="min-width:0"><b>'+esc(p.name)+'</b><small>'+esc([p.position,p.firma].filter(Boolean).join(" · "))+'</small>'+(marken?'<span class="tags" style="margin-top:4px">'+marken+'</span>':'')+'</span>'+
-    '<span class="rechts" style="white-space:nowrap">'+(k?'<small>'+esc(seitText(k.datum))+'</small>':(b.einladungen?b.teilnahmen+' von '+b.einladungen+'<br><small>dabei</small>':'<span class="chip">neu</span>'))+'</span></button>';
+  var marken=[kreisChip(p), wichtigChip(p), erreichbar(p)?'<span class="chip ok">erreichbar</span>':'', b.wertvoll?'<span class="chip ok">wertvoll</span>':'', b.nichtErneut?'<span class="chip bad">nicht erneut</span>':''].join("");
+  return '<button class="karte" data-prof="'+esc(p.id)+'"><span class="avatar" data-k="'+kreisVon(p)+'">'+esc(initialen(p.name))+'</span><span style="min-width:0"><b>'+esc(p.name)+'</b><small>'+esc([p.position,p.firma].filter(Boolean).join(" · "))+'</small>'+(marken?'<span class="tags" style="margin-top:4px">'+marken+'</span>':'')+'</span>'+
+    '<span class="rechts" style="white-space:nowrap">'+(k?'<small>'+esc(seitText(k.datum))+'</small>':(b.einladungen?b.teilnahmen+' von '+b.einladungen+'<br><small>dabei</small>':''))+'</span></button>';
 }
 function sortieren(l){
   var m=S.sortierung||"wichtig";
@@ -1659,9 +1698,13 @@ function netzKontakte(){
       themen.map(function(t){ return '<button class="kat" data-kat="'+esc(t)+'" aria-pressed="'+(kat===t)+'">'+esc(t)+' <span class="mono">'+zahl_(t)+'</span></button>'; }).join("")+'</div>'+
     '<div class="modus" id="sortBar" style="margin:4px 0 4px"><button data-s="wichtig">Wichtigkeit</button><button data-s="kontakt">Letzter Kontakt</button><button data-s="name">Name</button></div>';
   var treffer=function(p){ return !q || [p.name,p.firma,p.position,p.rolle,p.branche,p.ort,(p.tags||[]).join(" ")].join(" ").toLowerCase().indexOf(q)>=0; };
-  if(kat || q){
-    var ps=sortieren(D.personen.filter(function(p){ return treffer(p) && (!kat || gehoertZu(p,kat)); }));
-    h+='<div class="sec-label">'+esc(kat||"Suche")+' · '+ps.length+'</div>'+
+  var kr=S.kreisF||null;
+  h='<div class="kats" id="kreisFilter">'+KREISE.map(function(g){
+      var n=D.personen.filter(function(p){ return kreisVon(p)===g.k; }).length;
+      return '<button class="kat" data-kf="'+g.k+'" aria-pressed="'+(kr===g.k)+'"><span class="kreis" data-k="'+g.k+'">'+g.t+' '+n+'</span></button>'; }).join("")+'</div>'+h;
+  if(kat || q || kr){
+    var ps=sortieren(D.personen.filter(function(p){ return treffer(p) && (!kat || gehoertZu(p,kat)) && (!kr || kreisVon(p)===kr); }));
+    h+='<div class="sec-label">'+esc([kr?kreisInfo(kr).t:"",kat||(q?"Suche":"")].filter(Boolean).join(" · "))+' · '+ps.length+'</div>'+
       (ps.length?'<div class="liste">'+ps.map(personKarte).join("")+'</div>':'<div class="leer">'+(kat?'Zu „'+esc(kat)+'“ ist noch niemand im Netzwerk.':'Niemand gefunden.')+'</div>');
   } else {
     themen.forEach(function(t){
@@ -1673,7 +1716,8 @@ function netzKontakte(){
   }
   box.innerHTML=h;
   var s_=$("suche"); s_.oninput=function(){ S.suche=s_.value; var pos=s_.selectionStart; netzKontakte(); var n=$("suche"); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
-  alle(".kat",function(b){ b.onclick=function(){ S.kategorie=b.dataset.kat||null; netzKontakte(); }; },box);
+  alle("[data-kf]",function(b){ b.onclick=function(){ S.kreisF=S.kreisF===b.dataset.kf?null:b.dataset.kf; netzKontakte(); }; },box);
+  alle("[data-kat]",function(b){ b.onclick=function(){ S.kategorie=b.dataset.kat||null; netzKontakte(); }; },box);
   alle("#sortBar button",function(b){ b.setAttribute("aria-pressed",String(b.dataset.s===m)); b.onclick=function(){ S.sortierung=b.dataset.s; netzKontakte(); }; },box);
   profilVerdrahten(box);
 }
@@ -1822,7 +1866,7 @@ function steckbrief(p,e){
   D.einladungen.forEach(function(x){ if(x.personId===p.id && x.status==="erschienen"){ var ee=ev(x.eventId); if(ee && ee.thema && themen.indexOf(ee.thema)<0) themen.push(ee.thema); } });
   var zeile=function(t,v){ return v?'<dt>'+t+'</dt><dd>'+v+'</dd>':''; };
   fenster("Steckbrief",
-    '<div><b style="font-size:20px;font-family:var(--font-display)">'+esc(p.name)+'</b><div class="hint">'+esc([p.position,p.firma].filter(Boolean).join(" · "))+'</div><div class="tags" style="margin-top:6px">'+wichtigChip(p)+'</div></div>'+
+    '<div><b style="font-size:20px;font-family:var(--font-display)">'+esc(p.name)+'</b><div class="hint">'+esc([p.position,p.firma].filter(Boolean).join(" · "))+'</div><div class="tags" style="margin-top:6px">'+kreisChip(p)+wichtigChip(p)+'</div></div>'+
     '<dl class="kv">'+
       zeile("Zuletzt",k[0]?esc(k[0].art+", "+seitText(k[0].datum)+(k[0].notiz?": "+k[0].notiz:"")):'noch kein Kontakt')+
       zeile("Woher",kam?'über '+esc(kam.name):(p.gefundenUeber?'Recherche über '+esc(p.gefundenUeber):''))+
@@ -1850,6 +1894,7 @@ function profil(id,e){
       '<div style="flex:1;min-width:0"><b style="font-size:17px">'+esc(p.name)+'</b><div class="hint">'+esc([p.position,p.firma].filter(Boolean).join(" · ")||"Position unbekannt")+'</div></div>'+
       (e?'<div class="gesamt">'+(g.wert===null?'–':g.wert)+'<small>Gesamt</small></div>':'')+'</div>';
   if(p.beispiel) h+='<p class="infobox">Ausgedachte Beispielperson zum Ausprobieren. Keine echte Person.</p>';
+  h+=kreisWahl(p);
   h+=heilHinweis(p)+amtsHinweis(p);
   var pf=firmenVonPerson(p);
   if(pf.length) h+='<div class="box" style="box-shadow:none;display:flex;flex-direction:column;gap:8px"><div class="sec-label" style="margin:0">Ansprechpartner für</div>'+pf.map(function(f){
@@ -1914,6 +1959,11 @@ function profil(id,e){
   if(e && x && x.status!=="vorgeschlagen" && x.status!=="aussortiert") fuss+='<button class="btn primary" id="pText">Einladungstext</button>';
   fenster("Profil",h,fuss);
   $("pBearb").onclick=function(){ personFormular(p,e); };
+  alle("[data-kreis]",function(b){ b.onclick=function(){
+    var rolle=document.querySelector(".panel-body"), oben=rolle.scrollTop;
+    p.kreis=b.dataset.kreis; speicher.sichern(D); zeichnen(); profil(id,e);
+    document.querySelector(".panel-body").scrollTop=oben;
+  }; });
   $("pKontaktF").onclick=function(){ kontaktFenster(p,e,function(){ profil(id,e); }); };
   $("pSteck").onclick=function(){ steckbrief(p,e); };
   kopierKnoepfe(document.querySelector(".panel-body"));
