@@ -344,66 +344,103 @@ body.gesperrt .leiste,body.gesperrt header.kopf,body.gesperrt main{display:none!
 .fassung span{flex:1;font-size:14px;font-weight:600}
 @media (min-width:901px){ .toast{bottom:28px} .fassung{left:auto;right:20px;bottom:20px;width:min(460px,calc(100% - 40px))} }
 @media (max-width:360px){ .ul-knopf{font-size:10px} }
-/* ---- Hell und Dunkel wie in der Systiq-App (Apple-Systemfarben), Schalter in den Einstellungen ---- */
-:root[data-theme="dunkel"]{color-scheme:dark;
-  --paper:#000000;--surface:#1C1C1E;--surface-2:#2C2C2E;--fill:rgba(118,118,128,.24);
-  --line:rgba(84,84,88,.6);--line-soft:rgba(84,84,88,.36);
-  --ink:#FFFFFF;--ink-2:rgba(235,235,245,.7);--ink-3:rgba(235,235,245,.5);
-  --accent:#0A84FF;--accent-soft:rgba(10,132,255,.2);--accent-ink:#64B5FF;
-  --ok:#30D158;--ok-fill:#30D158;--ok-soft:rgba(48,209,88,.18);--bad:#FF6961;--bad-voll:#FF453A;--warn:#D9620B;--warn-soft:rgba(217,98,11,.18);--msg:#0A84FF;
-  --glas:rgba(22,22,24,.86);--schleier:rgba(0,0,0,.55);--toast:#3A3A3C;--feld-bg:#2C2C2E;--seg-an:#636366;--shadow:none}
+/* ---- Hell und Dunkel als Glas, gleiches Rezept wie in der Systiq-App ("neutrales Glas"). Schalter in den Einstellungen.
+   Listenkarten haben bewusst keinen Weichzeichner: auf dem ruhigen Verlauf sieht man ihn nicht, bei Hunderten Einträgen bremst er. ---- */
 :root[data-theme="hell"]{color-scheme:light;
-  --paper:#F2F2F7;--surface:#FFFFFF;--surface-2:#F2F2F7;--fill:rgba(120,120,128,.12);
-  --line:rgba(60,60,67,.16);--line-soft:rgba(60,60,67,.10);
-  --ink:#000000;--ink-2:rgba(60,60,67,.76);--ink-3:rgba(60,60,67,.6);
-  --accent:#007AFF;--accent-soft:rgba(0,122,255,.12);--accent-ink:#0062CC;
-  --ok:#248A3D;--ok-fill:#248A3D;--ok-soft:rgba(52,199,89,.15);--bad:#D70015;--bad-voll:#D70015;--warn:#D25A00;--warn-soft:rgba(210,90,0,.12);--msg:#007AFF;
-  --glas:rgba(249,249,251,.88);--schleier:rgba(0,0,0,.25);--toast:#1C1C1E;--feld-bg:#FFFFFF;--seg-an:#FFFFFF;
-  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -8px rgba(0,0,0,.08)}
-:root[data-theme]{--akz:var(--accent);--glas-kante:var(--line);--glas-bg:linear-gradient(transparent,transparent);--glas-klein:linear-gradient(transparent,transparent);--glas-licht:0 0 0 transparent;--glas-schatten:var(--shadow);--leiste-bg:linear-gradient(transparent,transparent);--leiste-licht:0 0 0 transparent;--glow-sig:none;--glow-msg:none;--glow-ok:none;--glow-warn:none;--glow-bad:none;--dunkel:#fff}
+  --paper:#e1e1e3;--surface:rgba(255,255,255,.45);--surface-2:rgba(255,255,255,.55);
+  --line:rgba(0,0,0,.12);--line-soft:rgba(0,0,0,.09);
+  --ink:#1c1c1e;--ink-2:rgba(28,28,30,.78);--ink-3:rgba(28,28,30,.66);
+  --accent:#007AFF;--accent-soft:rgba(0,122,255,.14);--accent-ink:#0055B3;
+  --ok:#1E7A34;--ok-soft:rgba(52,199,89,.18);--bad:#B80012;--bad-voll:#D70015;--warn:#B34C00;--warn-soft:rgba(210,90,0,.14);--msg:#0062CC;--dunkel:#fff;
+  --n-bg:radial-gradient(75% 45% at 12% 34%,rgba(255,255,255,.8),transparent 70%),radial-gradient(60% 40% at 100% 60%,rgba(255,255,255,.28),transparent 70%),linear-gradient(180deg,#e1e1e3 0%,#d4d4d7 55%,#c2c2c6 100%);
+  --n-card:linear-gradient(155deg,rgba(255,255,255,.72),rgba(255,255,255,.34) 55%,rgba(255,255,255,.5));
+  --n-bar:linear-gradient(155deg,rgba(255,255,255,.74),rgba(255,255,255,.38));
+  --n-sheet:rgba(232,232,236,.86);
+  --n-line:rgba(255,255,255,.7);--n-ring:rgba(255,255,255,.9);
+  --n-rim:inset 0 0 0 1.5px rgba(255,255,255,.45),inset 0 2px 4px rgba(255,255,255,.95),inset 0 -5px 12px rgba(0,0,0,.05);
+  --n-drop:0 24px 36px -20px rgba(0,0,0,.38),0 3px 8px rgba(0,0,0,.05);
+  --n-drop-s:0 14px 26px -16px rgba(0,0,0,.4);
+  --n-tile:rgba(0,0,0,.07);--n-tile-h:rgba(0,0,0,.11);--n-tile-shadow:inset 0 1px 0 rgba(255,255,255,.4);
+  --n-white:linear-gradient(180deg,#fff,#f0f0f3);--n-on:#1c1c1e;
+  --n-main:linear-gradient(180deg,#4a4a4f,#2c2c2e);--n-main-ink:#fff;--n-main-rand:transparent}
+:root[data-theme="dunkel"]{color-scheme:dark;
+  --paper:#131315;--surface:rgba(255,255,255,.07);--surface-2:rgba(255,255,255,.1);
+  --line:rgba(255,255,255,.16);--line-soft:rgba(255,255,255,.1);
+  --ink:#f5f5f7;--ink-2:rgba(235,235,245,.76);--ink-3:rgba(235,235,245,.6);
+  --accent:#0A84FF;--accent-soft:rgba(10,132,255,.22);--accent-ink:#7CC0FF;
+  --ok:#30D158;--ok-soft:rgba(48,209,88,.18);--bad:#FF6961;--bad-voll:#E0352B;--warn:#FF9F0A;--warn-soft:rgba(255,159,10,.16);--msg:#64B5FF;--dunkel:#06101f;
+  --n-bg:radial-gradient(72% 38% at 12% 32%,rgba(255,255,255,.1),transparent 70%),radial-gradient(60% 34% at 100% 55%,rgba(255,255,255,.035),transparent 70%),linear-gradient(180deg,#1f1f22 0%,#131315 40%,#070708 100%);
+  --n-card:linear-gradient(155deg,rgba(255,255,255,.12),rgba(255,255,255,.025) 55%,rgba(255,255,255,.06));
+  --n-bar:linear-gradient(155deg,rgba(255,255,255,.15),rgba(255,255,255,.05));
+  --n-sheet:rgba(22,22,25,.86);
+  --n-line:rgba(255,255,255,.15);--n-ring:rgba(255,255,255,.45);
+  --n-rim:inset 0 0 0 1.5px rgba(255,255,255,.06),inset 0 2px 4px rgba(255,255,255,.24),inset 0 -5px 12px rgba(0,0,0,.45);
+  --n-drop:0 24px 40px -20px rgba(0,0,0,.85);
+  --n-drop-s:0 14px 26px -14px rgba(0,0,0,.85);
+  --n-tile:rgba(255,255,255,.07);--n-tile-h:rgba(255,255,255,.12);--n-tile-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  --n-white:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));--n-on:#fff;
+  --n-main:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.09));--n-main-ink:#fff;--n-main-rand:rgba(255,255,255,.3)}
+:root[data-theme]{--akz:var(--accent);--glas-kante:var(--n-line);--glas-bg:var(--n-card);--glas-klein:linear-gradient(var(--n-tile),var(--n-tile));--glas-filter:blur(26px) saturate(150%);--glas-licht:var(--n-rim);--glas-schatten:var(--n-drop-s);--leiste-bg:var(--n-bar);--leiste-licht:var(--n-rim);--glow-sig:none;--glow-msg:none;--glow-ok:none;--glow-warn:none;--glow-bad:none}
+html[data-theme]{background:var(--paper)}
+:root[data-theme] body{position:relative;min-height:100vh;min-height:100dvh;background:transparent}
 :root[data-theme] #bg{display:none}
-:root[data-theme] body{background:var(--paper)}
-:root[data-theme] :is(.karte,.kand,.zeile-gast,.fs-filter,.kw,.mail-wahl,.check,.box,.zahl,.leer){background:var(--surface);box-shadow:var(--shadow)}
-:root[data-theme] :is(.karte,.fs-filter,.kat,.btn):hover{border-color:var(--line)}
-:root[data-theme] .infobox{background:var(--surface)}
-:root[data-theme] :is(.warnbox,.okbox){background:var(--surface)}
-:root[data-theme] :is(header.kopf,.leiste,.panel,.fassung){background:var(--glas);box-shadow:var(--shadow);border-color:var(--line)}
-:root[data-theme] .panel{background:var(--paper);box-shadow:0 24px 60px rgba(0,0,0,.3)}
-:root[data-theme] .scrim{background:var(--schleier)}
-:root[data-theme] :is(.panel-head,.panel-foot){border-color:var(--line)}
-:root[data-theme] :is(.btn,.btn:hover,.kat,.rund,.modus){background:var(--fill);border-color:transparent;box-shadow:none}
-:root[data-theme] :is(.btn,.kat){color:var(--accent-ink)}
-:root[data-theme] .btn:hover{filter:brightness(.96)}
-:root[data-theme] :is(.btn.primary,.kat[aria-pressed="true"]){background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:none}
-:root[data-theme] .kat[aria-pressed="true"] span{color:rgba(255,255,255,.8)}
-:root[data-theme] .btn.ghost{background:transparent;color:var(--ink-2)}
-:root[data-theme] .btn.danger{color:var(--bad)}
-:root[data-theme] .btn.gruen{background:var(--ok-fill);color:#fff}
-:root[data-theme] .btn.rot{background:var(--bad-voll);color:#fff}
-:root[data-theme] .modus button[aria-pressed="true"]{background:var(--seg-an);color:var(--ink);border-color:transparent;box-shadow:0 2px 6px rgba(0,0,0,.12)}
-:root[data-theme] :is(.field input,.field select,.field textarea,.zeile-gast select,input.eigen){background:var(--feld-bg);border-color:var(--line)!important;box-shadow:none}
+/* Verlauf klebt per sticky in der Seite: feste Ebenen schneidet Safari am iPhone ab */
+#glasgrund{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:clip}
+#glasgrund::before{content:"";display:block;position:sticky;top:-60px;height:calc(100vh + 220px);height:calc(100lvh + 220px);background:var(--n-bg)}
+/* Flächen */
+:root[data-theme] :is(.karte,.kand,.zeile-gast,.fs-filter,.kw,.mail-wahl,.check,.zahl,.box){background:var(--n-card);border-color:var(--n-line);box-shadow:var(--n-rim),var(--n-drop-s)}
+:root[data-theme] .box{box-shadow:var(--n-rim),var(--n-drop);-webkit-backdrop-filter:var(--glas-filter);backdrop-filter:var(--glas-filter)}
+:root[data-theme] :is(.karte,.fs-filter):hover{border-color:var(--n-ring)}
+:root[data-theme] .panel :is(.karte,.kand,.zeile-gast,.fs-filter,.kw,.mail-wahl,.check,.zahl,.box){background:var(--n-tile);box-shadow:var(--n-tile-shadow);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-theme] .leer{background:var(--n-tile)}
+:root[data-theme] :is(.infobox,.textkarte){background:var(--n-tile);border-color:var(--n-line);box-shadow:var(--n-tile-shadow)}
+:root[data-theme] :is(.warnbox,.okbox){background:linear-gradient(90deg,var(--hk-tint),transparent 55%),var(--n-card);box-shadow:var(--n-rim),var(--n-drop-s)}
+/* Leisten und Fenster */
+:root[data-theme] :is(header.kopf,.leiste,.fassung){background:var(--n-bar);border-color:var(--n-line);box-shadow:var(--n-rim),var(--n-drop-s)}
+:root[data-theme] .panel{background:var(--n-card),var(--n-sheet);border-color:var(--n-line);box-shadow:var(--n-rim),0 30px 70px -20px rgba(0,0,0,.5)}
+:root[data-theme] .scrim{background:rgba(0,0,0,.28)}
+:root[data-theme] :is(.panel-head,.panel-foot){border-color:var(--line-soft)}
+:root[data-theme] .gh-flaeche{background:var(--n-card);border-color:var(--n-line);box-shadow:var(--n-rim),var(--n-drop-s)}
+:root[data-theme] .gh-karte{background:var(--n-card),var(--n-sheet);border-color:var(--n-line);-webkit-backdrop-filter:var(--glas-filter);backdrop-filter:var(--glas-filter)}
+/* Knöpfe */
+:root[data-theme] :is(.btn,.btn:hover,.kat,.rund){background:var(--n-tile);border-color:var(--n-line);box-shadow:var(--n-tile-shadow),var(--n-drop-s);color:var(--ink)}
+:root[data-theme] :is(.btn,.kat,.rund):hover{background:var(--n-tile-h)}
+:root[data-theme] :is(.btn.primary,.kat[aria-pressed="true"]){background:var(--n-main);background-origin:border-box;border-color:var(--n-main-rand);color:var(--n-main-ink)}
+:root[data-theme] :is(.btn.primary:hover,.kat[aria-pressed="true"]:hover){background:var(--n-main);background-origin:border-box;filter:brightness(1.12)}
+:root[data-theme] .kat[aria-pressed="true"] span{color:inherit;opacity:.75}
+:root[data-theme] .btn.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--ink-2)}
+:root[data-theme] .btn.danger{color:var(--bad);border-color:var(--bad-voll)}
+:root[data-theme] .btn.gruen{background:#248A3D;border-color:transparent;color:#fff}
+:root[data-theme] .btn.rot{background:var(--bad-voll);border-color:transparent;color:#fff}
+:root[data-theme] .modus{background:var(--n-tile);border-color:var(--n-line);box-shadow:var(--n-tile-shadow)}
+:root[data-theme] .modus button[aria-pressed="true"]{background:var(--n-white);border-color:transparent;color:var(--n-on);box-shadow:var(--n-tile-shadow),0 2px 8px -2px rgba(0,0,0,.4)}
+:root[data-theme] :is(.field input,.field select,.field textarea,.zeile-gast select,input.eigen){background:var(--n-tile);border-color:var(--line)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.06)}
 :root[data-theme] :is(.field input,.field select,.field textarea):focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
+:root[data-theme] select option{background:var(--paper);color:var(--ink)}
 :root[data-theme] .hint{color:var(--ink-2)}
-:root[data-theme] .chip{background:var(--fill);box-shadow:none}
-:root[data-theme] .chip.ok{background:var(--ok-fill);color:#fff}
-:root[data-theme] .chip.bad{background:var(--bad-voll);color:#fff}
-:root[data-theme] .chip.warn{background:var(--warn);color:#fff}
-:root[data-theme] .chip.akz{background:var(--accent);color:#fff}
-:root[data-theme] .balken{background:var(--fill)}
+:root[data-theme] .chip{background:var(--n-tile)}
+:root[data-theme] .chip.ok{background:var(--ok)}
+:root[data-theme] .chip.bad{background:var(--bad-voll)}
+:root[data-theme] .chip.warn{background:var(--warn)}
+:root[data-theme] .chip.akz{background:var(--msg)}
+:root[data-theme] .balken{background:var(--n-tile-h)}
 :root[data-theme] .balken i{background:var(--accent)}
-:root[data-theme] :is(.x:hover,.mail-wahl label:hover){background:var(--fill)}
-:root[data-theme] .toast{background:var(--toast);color:#fff;box-shadow:0 12px 30px -12px rgba(0,0,0,.4)}
+:root[data-theme] :is(.x:hover,.mail-wahl label:hover){background:var(--n-tile)}
+:root[data-theme] .toast{background:rgba(44,44,48,.94);color:#fff;box-shadow:var(--n-drop-s)}
+/* Menü */
 :root[data-theme] .ul-knopf{color:var(--ink-2)}
-:root[data-theme] .ul-knopf[aria-current="page"]{background:var(--accent-soft);border-color:transparent;color:var(--accent-ink);box-shadow:none}
+:root[data-theme] .ul-knopf .ico{color:inherit}
+:root[data-theme] .ul-knopf[aria-current="page"]{background:var(--n-white);border-color:transparent;color:var(--n-on);box-shadow:var(--n-tile-shadow),0 6px 14px -8px rgba(0,0,0,.5)}
 @media (min-width:901px){
-  :root[data-theme] .leiste{border:1px solid var(--line)}
-  :root[data-theme] .leiste:not(.menue-offen):hover,:root[data-theme] .leiste.menue-offen{background:var(--surface)}
-  :root[data-theme] .ul-knopf{background:var(--fill);border-color:transparent;box-shadow:none;color:var(--ink)}
-  :root[data-theme] .ul-knopf[aria-current="page"]{background:var(--accent);color:#fff}
-  :root[data-theme] .ul-knopf[aria-current="page"] .ico{color:#fff}
+  :root[data-theme] .leiste{border:2px solid var(--n-ring)}
+  :root[data-theme] .leiste:not(.menue-offen):hover{background:var(--n-bar)}
+  :root[data-theme] .leiste.menue-offen{background:var(--n-card),var(--n-sheet);box-shadow:var(--n-rim),0 24px 48px -16px rgba(0,0,0,.5)}
+  :root[data-theme] .ul-knopf{background:var(--n-tile);border-color:var(--n-line);box-shadow:var(--n-tile-shadow);color:var(--ink)}
+  :root[data-theme] .ul-knopf:hover:not([aria-current="page"]){background:var(--n-tile-h);border-color:var(--n-line)}
+  :root[data-theme] .ul-knopf[aria-current="page"]{background:var(--n-main);border-color:var(--n-main-rand);color:var(--n-main-ink)}
   :root[data-theme] .sb-marke .seite{color:var(--ink-2)}
 }
-:root[data-theme="hell"] .logo{filter:brightness(0)}
+:root[data-theme="hell"] .logo{filter:brightness(0) opacity(.82)}
 /* Vier Gruppen. Farbe nie ohne Wort. */
 [data-k="persoenlich"]{--k:#248A3D}
 [data-k="digital"]{--k:#0A6CD6}
@@ -426,6 +463,7 @@ body.gesperrt .leiste,body.gesperrt header.kopf,body.gesperrt main{display:none!
 </head>
 <body class="gesperrt">
 <canvas id="bg" aria-hidden="true"></canvas>
+<div id="glasgrund" aria-hidden="true"></div>
 <section class="anmeldung" id="anmeldung">
   <form class="box" id="anmeldeBox" autocomplete="on"></form>
 </section>
@@ -3788,7 +3826,7 @@ function fassungZeigen(v){
 /* Wellen-Hintergrund wie auf systiq.de (wave-bg.js). Ohne WebGL bleibt ein stehendes Punktebild. */
 var wellen=null, hgTimer;
 function thema(t){ document.documentElement.dataset.theme=t; try{ localStorage.setItem("netboard_thema",t); }catch(e){} themaFarbe(); }
-function themaFarbe(){ document.querySelector("meta[name=theme-color]").content=document.documentElement.dataset.theme==="hell"?"#F2F2F7":"#000000"; }
+function themaFarbe(){ document.querySelector("meta[name=theme-color]").content=document.documentElement.dataset.theme==="hell"?"#e1e1e3":"#1f1f22"; }
 function hintergrund(){
   var c=$("bg"); if(!c || document.documentElement.dataset.theme || wellen || !window.renderWaveBackground) return;
   if(window.createWaveGL && !c._w){ wellen=window.createWaveGL(c,{spacing:5.5,amplitude:170,intensity:0.45,c1:[0.25,0.49,1.0],drift:0.9,morph:0.09,start:250}); if(wellen) return; }
